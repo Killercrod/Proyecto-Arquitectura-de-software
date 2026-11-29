@@ -1,6 +1,6 @@
 package com.corvus.corvus_backend.service;
 
-import com.corvus.corvus_backend.dto.CategoryDtoResponse;
+import com.corvus.corvus_backend.dto.ProductBulkDeleteDtoResponse;
 import com.corvus.corvus_backend.dto.ProductDtoRequest;
 import com.corvus.corvus_backend.dto.ProductDtoResponse;
 import com.corvus.corvus_backend.dto.ProductImageDtoResponse;
@@ -10,7 +10,11 @@ import com.corvus.corvus_backend.model.Product;
 import com.corvus.corvus_backend.model.ProductImage;
 import com.corvus.corvus_backend.repository.CategoryRepository;
 import com.corvus.corvus_backend.repository.ProductRepository;
+
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -125,6 +129,22 @@ public class ProductService {
     @Transactional
     public void deactivate(Long id) {
         getActiveOrThrow(id).setActive(false);
+    }
+
+    @Transactional
+    public ProductBulkDeleteDtoResponse deactivateAll(List<Long> ids) {
+        // Set: no se repiten ids, LinkedHashSet: mantiene el orden de llegada
+        Set<Long> requested = new LinkedHashSet<>(ids);
+        
+        List<Product> found = productRepository.findAllByIdInAndActiveTrue(requested);
+        found.forEach(product -> product.setActive(false));
+
+        List<Long> deleted = found.stream().map(Product::getId).toList();
+        List<Long> notFound = requested.stream()
+                .filter(id -> !deleted.contains(id))
+                .toList();
+
+        return new ProductBulkDeleteDtoResponse(deleted, notFound);
     }
 
     // ---------- Auxiliares ----------
