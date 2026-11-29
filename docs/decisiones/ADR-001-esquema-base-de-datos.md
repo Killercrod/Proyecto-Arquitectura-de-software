@@ -3,7 +3,7 @@
 - **Estado:** aceptada
 - **Fecha:** 2026-11-29
 - **Issue:** #2
-- **Archivos:** `corvus-backend/db/schema.sql`, `corvus-backend/db/seed.sql`, `corvus-backend/docker-compose.yml`
+- **Archivos:** `corvus-backend/db/schema.sql`, `corvus-backend/db/seed.sql`, `corvus-backend/docker-compose.yml`, `corvus-backend/src/main/resources/application.properties` (conexión)
 
 ## Contexto
 
@@ -82,6 +82,23 @@ El commit a53b79f eliminó `AdminSeeder`, la clase que creaba al administrador a
 **Prueba:** `POST /api/admins/login` con la contraseña correcta devuelve un JWT; con una incorrecta, `401 "Correo o contraseña incorrectos"`.
 
 **Límite:** es un dato de desarrollo; la contraseña está escrita en el comentario de `seed.sql`. En un despliegue real el administrador se crearía con una contraseña que no esté en el repositorio.
+
+### D8. Artefacto de conexión: `application.properties`
+
+El backend se conecta a la base con estas propiedades de `corvus-backend/src/main/resources/application.properties`:
+
+| Propiedad | Valor | Para qué sirve |
+|---|---|---|
+| `spring.datasource.url` | `jdbc:mysql://127.0.0.1:3307/corvus_db?useSSL=false&serverTimezone=America/Mexico_City&allowPublicKeyRetrieval=true` | Servidor, puerto y base. El puerto 3307 es el que publica `docker-compose.yml` (D6) |
+| `spring.datasource.username` | `corvus_user_db` | El usuario que crea `docker-compose.yml`, con permisos solo sobre `corvus_db` |
+| `spring.datasource.password` | (ver el archivo) | Debe ser igual a `DB_PASSWORD` al levantar el contenedor |
+| `spring.jpa.hibernate.ddl-auto` | `validate` | Hibernate comprueba el esquema, pero no lo crea (D1) |
+
+El controlador JDBC es `mysql-connector-j`, declarado en `pom.xml`.
+
+**Parámetros de la URL:** `useSSL=false` y `allowPublicKeyRetrieval=true` permiten la conexión sin certificados a un MySQL 8 local. `serverTimezone` hace que las fechas (`created_at`, `event_date`) se lean en la hora de México.
+
+**Límite:** la contraseña está escrita en el archivo versionado. En un despliegue real se leería de una variable de entorno (`spring.datasource.password=${DB_PASSWORD}`).
 
 ## Alternativas descartadas
 
