@@ -2,7 +2,8 @@
 title Secuencia: eliminar producto (baja lógica)
 actor Administrador
 participant "ProductRow" as ROW
-participant "ConfirmDeleteModal" as CONF
+participant "AdministrativeProducts\n(handleDelete)" as UI
+participant "window.confirm" as CONF
 participant "ProductService.ts" as FS
 participant "ProductController" as C
 participant "ProductService" as S
@@ -10,11 +11,13 @@ participant "ProductRepository" as R
 database MySQL
 
 Administrador -> ROW : clic en "Eliminar"
-ROW -> CONF : pide confirmación
+ROW -> UI : onDelete()
+UI -> CONF : ¿Eliminar "nombre"?
 alt cancela
-  CONF --> Administrador : no pasa nada
+  CONF --> UI : false (no pasa nada)
 else confirma
-  CONF -> FS : deleteProduct(id)
+  CONF --> UI : true
+  UI -> FS : useMutation(deleteProduct)(id)
   FS -> C : DELETE /api/products/{id} (Bearer token)
   C -> S : deactivate(id)
   S -> R : findByIdAndActiveTrue(id)
@@ -27,6 +30,6 @@ else confirma
     note right : la fila se conserva;\nlas consultas filtran is_active = 1
     C --> FS : 200 "Producto desactivado correctamente"
   end
-  FS --> ROW : recarga la lista
+  FS --> UI : refetchProducts() recarga la lista
 end
 @enduml

@@ -7,11 +7,11 @@ hide empty members
 package controller {
   class ProductController {
     - productService : ProductService
-    + findAll(page:int, limit:int, categoryId:Long, search:String) : ApiResponse<List<ProductDtoResponse>>
-    + findById(id:Long) : ApiResponse<ProductDtoResponse>
+    + findAll(page:int, limit:int, categoryId:Integer, search:String) : ApiResponse<List<ProductDtoResponse>>
+    + findById(id:Integer) : ApiResponse<ProductDtoResponse>
     + create(request:ProductDtoRequest) : ApiResponse<ProductDtoResponse>
-    + update(id:Long, request:ProductUpdateDtoRequest) : ApiResponse<ProductDtoResponse>
-    + delete(id:Long) : ApiResponse<Void>
+    + update(id:Integer, request:ProductUpdateDtoRequest) : ApiResponse<ProductDtoResponse>
+    + delete(id:Integer) : ApiResponse<Void>
   }
 }
 
@@ -21,13 +21,13 @@ package service {
     - productRepository : ProductRepository
     - categoryRepository : CategoryRepository
     - fileStorageService : FileStorageService
-    + findAll(page:int, limit:int, categoryId:Long, search:String) : Page<ProductDtoResponse>
-    + findById(id:Long) : ProductDtoResponse
+    + findAll(page:int, limit:int, categoryId:Integer, search:String) : Page<ProductDtoResponse>
+    + findById(id:Integer) : ProductDtoResponse
     + create(request:ProductDtoRequest) : ProductDtoResponse
-    + update(id:Long, request:ProductUpdateDtoRequest) : ProductDtoResponse
-    + deactivate(id:Long) : void
-    - getActiveOrThrow(id:Long) : Product
-    - getCategoryOrThrow(id:Long) : Category
+    + update(id:Integer, request:ProductUpdateDtoRequest) : ProductDtoResponse
+    + deactivate(id:Integer) : void
+    - getActiveOrThrow(id:Integer) : Product
+    - getCategoryOrThrow(id:Integer) : Category
     - validateImageCount(count:int) : void
     - replaceImages(product:Product, urls:List<String>) : void
     - registerFileCleanup(newUrls:List<String>, oldUrls:List<String>) : void
@@ -42,17 +42,17 @@ package service {
 }
 
 package repository {
-  interface ProductRepository <<JpaRepository<Product, Long>>> {
-    + search(categoryId:Long, search:String, pageable:Pageable) : Page<Product>
-    + findByIdAndActiveTrue(id:Long) : Optional<Product>
-    + existsByCategoryId(categoryId:Long) : boolean
+  interface ProductRepository <<JpaRepository<Product, Integer>>> {
+    + search(categoryId:Integer, search:String, pageable:Pageable) : Page<Product>
+    + findByIdAndActiveTrue(id:Integer) : Optional<Product>
+    + existsByCategoryId(categoryId:Integer) : boolean
   }
-  interface CategoryRepository <<JpaRepository<Category, Long>>>
+  interface CategoryRepository <<JpaRepository<Category, Integer>>>
 }
 
 package model {
   class Product <<Entity>> {
-    - id : Long
+    - id : Integer
     - name : String
     - description : String
     - price : BigDecimal
@@ -63,12 +63,12 @@ package model {
     + addProductImage(image:ProductImage) : void
   }
   class Category <<Entity>> {
-    - id : Long
+    - id : Integer
     - name : String
   }
   class ProductImage <<Entity>> {
-    - id : Long
-    - position : int
+    - id : Integer
+    - position : Short
     - imageUrl : String
   }
 }

@@ -2,44 +2,34 @@
 !pragma layout smetana
 title Diagrama de componentes - Módulo de productos (Corvus Café)
 skinparam componentStyle uml2
+top to bottom direction
 
 node "Navegador" {
-  component "Frontend SPA\n(React 19 + Vite)" as FE {
-    component "Vista de productos\n(AdministrativeProducts,\nProductRow, ProductModal,\nProductForm)" as UI
-    component "Clientes HTTP\n(ProductService.ts,\nAxiosService.ts)" as HTTP
+  component "Frontend SPA (React 19 + Vite)" as FE {
+    component "Vista de productos\n(AdministrativeProducts, ProductRow,\nProductModal, ProductForm)" as UI
+    component "Clientes HTTP\n(ProductService.ts, AxiosService.ts)" as HTTP
   }
 }
 
 node "Servidor de aplicación (Spring Boot 4.2, Java 21)" {
   component "Seguridad\n(SecurityConfig)" as SEC
   component "API de productos\n(ProductController)" as CTRL
+  component "Manejo de errores\n(GlobalExceptionHandler)" as ERR
   component "Lógica de productos\n(ProductService)" as SRV
   component "Almacenamiento de imágenes\n(FileStorageService)" as FS
-  component "Acceso a datos\n(ProductRepository,\nCategoryRepository)" as REPO
-  component "Manejo de errores\n(GlobalExceptionHandler)" as ERR
+  component "Acceso a datos\n(ProductRepository, CategoryRepository)" as REPO
 }
 
-database "MySQL 8.4\ncorvus_db" as DB
+database "MySQL 8.4 (corvus_db)" as DB
 folder "uploads/products" as DISK
 
-interface "IProductosREST\n/api/products" as I_REST
-interface "IGestionProductos" as I_SRV
-interface "IAlmacenImagenes" as I_FS
-interface "IRepositorioProductos" as I_REPO
-interface "JDBC" as I_JDBC
-
-UI ..> HTTP : usa
-HTTP ..> I_REST : HTTP/JSON
-I_REST - CTRL
-SEC ..> CTRL : filtra (JWT)
-CTRL ..> I_SRV
-I_SRV - SRV
-SRV ..> I_FS
-I_FS - FS
-SRV ..> I_REPO
-I_REPO - REPO
-REPO ..> I_JDBC
-I_JDBC - DB
-FS ..> DISK : escribe/borra
-ERR ..> CTRL : traduce excepciones\na { success:false, message }
+UI -down-> HTTP : usa
+HTTP -down-> CTRL : IProductosREST\nHTTP/JSON /api/products
+SEC -right-> CTRL : filtra peticiones (JWT)
+ERR -left-> CTRL : traduce excepciones a\n{ success:false, message }
+CTRL -down-> SRV : IGestionProductos
+SRV -down-> REPO : IRepositorioProductos
+SRV -down-> FS : IAlmacenImagenes
+REPO -down-> DB : JDBC
+FS -down-> DISK : escribe / borra
 @enduml
