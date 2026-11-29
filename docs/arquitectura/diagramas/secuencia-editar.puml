@@ -1,0 +1,41 @@
+@startuml secuencia-editar
+title Secuencia: editar producto
+actor Administrador
+participant "ProductRow" as ROW
+participant "ProductModal / ProductForm" as M
+participant "ProductService.ts" as FS
+participant "ProductController" as C
+participant "ProductService" as S
+participant "FileStorageService" as FILES
+participant "ProductRepository" as R
+database MySQL
+
+Administrador -> ROW : clic en "Editar"
+ROW -> M : abre modal en modo edit con el producto
+Administrador -> M : cambia solo los campos deseados
+M -> M : valida con zod (editProductSchema);\ncampos vacíos no se envían
+M -> FS : updateProduct({id, FormData})
+FS -> C : PATCH /api/products/{id} (Bearer token)
+C -> S : update(id, request)
+S -> R : findByIdAndActiveTrue(id)
+alt no existe o está dado de baja
+  S --> C : ResponseStatusException(404)
+  C --> FS : 404 "Producto no encontrado"
+else existe
+  alt request.hasChanges() == false
+    S --> C : ResponseStatusException(400)
+  else hay cambios
+    S -> S : aplica solo los campos enviados
+    opt se enviaron imágenes nuevas
+      S -> FILES : storeAll(nuevas)
+      S -> S : registerFileCleanup(nuevas, viejas)\ncommit → borra viejas / rollback → borra nuevas
+    end
+    S -> R : save(product)
+    R -> MySQL : UPDATE products (updated_at = now)
+    S --> C : ProductDtoResponse
+    C --> FS : 200 { success:true, message, data }
+  end
+end
+FS --> M : resultado
+M --> Administrador : cierra modal y recarga, o muestra el error
+@enduml

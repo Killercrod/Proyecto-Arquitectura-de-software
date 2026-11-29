@@ -1,0 +1,22 @@
+@startuml secuencia-eliminar-seleccionados
+title Secuencia: eliminar seleccionados (DISEÑO - pendiente, issues #3, #5, #6)
+actor Administrador
+participant "AdministrativeProducts" as UI
+participant "ConfirmDeleteModal" as CONF
+participant "ProductService.ts" as FS
+participant "ProductController" as C
+participant "ProductService" as S
+database MySQL
+
+Administrador -> UI : marca las casillas de varios productos
+UI -> UI : guarda los ids seleccionados
+Administrador -> UI : clic en "Borrar seleccionados"
+UI -> CONF : "¿Eliminar N productos?"
+CONF -> FS : deleteProducts(ids)
+FS -> C : DELETE /api/products  { ids: [...] }
+C -> S : deactivateAll(ids)
+note right of S : una sola transacción:\nsi un id no existe, no se da de baja ninguno
+S -> MySQL : UPDATE products SET is_active = 0 WHERE id IN (...)
+C --> FS : 200 { success:true, message }
+FS --> UI : limpia la selección y recarga la lista
+@enduml

@@ -1,0 +1,106 @@
+@startuml clases
+!pragma layout smetana
+title Diagrama de clases - Módulo de productos (backend)
+skinparam classAttributeIconSize 0
+hide empty members
+
+package controller {
+  class ProductController {
+    - productService : ProductService
+    + findAll(page:int, limit:int, categoryId:Long, search:String) : ApiResponse<List<ProductDtoResponse>>
+    + findById(id:Long) : ApiResponse<ProductDtoResponse>
+    + create(request:ProductDtoRequest) : ApiResponse<ProductDtoResponse>
+    + update(id:Long, request:ProductUpdateDtoRequest) : ApiResponse<ProductDtoResponse>
+    + delete(id:Long) : ApiResponse<Void>
+  }
+}
+
+package service {
+  class ProductService {
+    - {static} MAX_IMAGES : int = 4
+    - productRepository : ProductRepository
+    - categoryRepository : CategoryRepository
+    - fileStorageService : FileStorageService
+    + findAll(page:int, limit:int, categoryId:Long, search:String) : Page<ProductDtoResponse>
+    + findById(id:Long) : ProductDtoResponse
+    + create(request:ProductDtoRequest) : ProductDtoResponse
+    + update(id:Long, request:ProductUpdateDtoRequest) : ProductDtoResponse
+    + deactivate(id:Long) : void
+    - getActiveOrThrow(id:Long) : Product
+    - getCategoryOrThrow(id:Long) : Category
+    - validateImageCount(count:int) : void
+    - replaceImages(product:Product, urls:List<String>) : void
+    - registerFileCleanup(newUrls:List<String>, oldUrls:List<String>) : void
+    - toResponse(product:Product) : ProductDtoResponse
+  }
+  class FileStorageService {
+    - productsDir : Path
+    + storeAll(files:List<MultipartFile>) : List<String>
+    + delete(url:String) : void
+    - detectExtension(file:MultipartFile) : String
+  }
+}
+
+package repository {
+  interface ProductRepository <<JpaRepository<Product, Long>>> {
+    + search(categoryId:Long, search:String, pageable:Pageable) : Page<Product>
+    + findByIdAndActiveTrue(id:Long) : Optional<Product>
+    + existsByCategoryId(categoryId:Long) : boolean
+  }
+  interface CategoryRepository <<JpaRepository<Category, Long>>>
+}
+
+package model {
+  class Product <<Entity>> {
+    - id : Long
+    - name : String
+    - description : String
+    - price : BigDecimal
+    - stock : int
+    - active : boolean
+    - createdAt : LocalDateTime
+    - updatedAt : LocalDateTime
+    + addProductImage(image:ProductImage) : void
+  }
+  class Category <<Entity>> {
+    - id : Long
+    - name : String
+  }
+  class ProductImage <<Entity>> {
+    - id : Long
+    - position : int
+    - imageUrl : String
+  }
+}
+
+package dto {
+  class ProductDtoRequest <<record>>
+  class ProductUpdateDtoRequest <<record>> {
+    + hasChanges() : boolean
+  }
+  class ProductDtoResponse <<record>>
+  class "ApiResponse<T>" as ApiResponse <<record>> {
+    + success : boolean
+    + message : String
+    + data : T
+    + pagination : PaginationDto
+  }
+}
+
+package exception {
+  class GlobalExceptionHandler <<RestControllerAdvice>>
+}
+
+ProductController --> ProductService : delega
+ProductService --> ProductRepository : consulta/guarda
+ProductService --> CategoryRepository : valida categoría
+ProductService --> FileStorageService : guarda/borra imágenes
+ProductRepository ..> Product : administra
+Product "*" --> "1" Category : category
+Product "1" *-- "0..4" ProductImage : images
+ProductController ..> ProductDtoRequest
+ProductController ..> ProductUpdateDtoRequest
+ProductController ..> ApiResponse
+ProductService ..> ProductDtoResponse : crea
+GlobalExceptionHandler ..> ApiResponse : responde errores
+@enduml

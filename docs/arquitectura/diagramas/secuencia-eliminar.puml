@@ -1,0 +1,32 @@
+@startuml secuencia-eliminar
+title Secuencia: eliminar producto (baja lógica)
+actor Administrador
+participant "ProductRow" as ROW
+participant "ConfirmDeleteModal" as CONF
+participant "ProductService.ts" as FS
+participant "ProductController" as C
+participant "ProductService" as S
+participant "ProductRepository" as R
+database MySQL
+
+Administrador -> ROW : clic en "Eliminar"
+ROW -> CONF : pide confirmación
+alt cancela
+  CONF --> Administrador : no pasa nada
+else confirma
+  CONF -> FS : deleteProduct(id)
+  FS -> C : DELETE /api/products/{id} (Bearer token)
+  C -> S : deactivate(id)
+  S -> R : findByIdAndActiveTrue(id)
+  alt no existe
+    S --> C : ResponseStatusException(404)
+    C --> FS : 404 "Producto no encontrado"
+  else existe
+    S -> S : product.setActive(false)
+    R -> MySQL : UPDATE products SET is_active = 0
+    note right : la fila se conserva;\nlas consultas filtran is_active = 1
+    C --> FS : 200 "Producto desactivado correctamente"
+  end
+  FS --> ROW : recarga la lista
+end
+@enduml
