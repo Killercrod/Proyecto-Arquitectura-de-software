@@ -23,7 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
  * Equivale a tus routes + controller de Node.
  */
 @RestController                      // Devuelve JSON automáticamente
-@RequestMapping("/api/categories")   // Prefijo de todas las rutas de esta clase
+@RequestMapping("/api/v1/categories")   // Prefijo de todas las rutas de esta clase
 public class CategoryController {
 
     private final CategoryService categoryService;
