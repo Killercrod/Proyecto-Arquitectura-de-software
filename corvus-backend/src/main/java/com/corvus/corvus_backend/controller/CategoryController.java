@@ -40,7 +40,7 @@ public class CategoryController {
 
     // GET /api/categories/ (@PathVariable toma el "1" de la URL)
     @GetMapping("/{id}")
-    public CategoryDtoResponse findById(@PathVariable Long id) {
+    public CategoryDtoResponse findById(@PathVariable Integer id) {
         return categoryService.findById(id);
     }
 
@@ -55,7 +55,7 @@ public class CategoryController {
 
     // PUT /api/categories/
     @RequestMapping(value = "/{id}", method = {RequestMethod.PUT, RequestMethod.PATCH})
-    public ApiResponse<CategoryDtoResponse> update(@PathVariable Long id,
+    public ApiResponse<CategoryDtoResponse> update(@PathVariable Integer id,
                                                 @Valid @RequestBody CategoryDtoRequest request) {
         return ApiResponse.ok("Categoría actualizada correctamente", categoryService.update(id, request));
     }
@@ -63,7 +63,7 @@ public class CategoryController {
     // DELETE /api/categories/1
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT) // 204: éxito sin cuerpo
-    public void delete(@PathVariable Long id) {
+    public void delete(@PathVariable Integer id) {
         categoryService.delete(id);
     }
 } 

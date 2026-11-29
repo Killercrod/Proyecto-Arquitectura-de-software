@@ -20,7 +20,7 @@ public class Admin {
     @Id 
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     // @Column(name = "id")
-    private Long id;
+    private Integer id;
     
     @Column (name="password_hash", nullable = false, length = 255)
     private String passwordHash;
@@ -58,7 +58,7 @@ public class Admin {
     // }
 
     // getters
-    public Long getId(){return id;}
+    public Integer getId(){return id;}
     public String getPasswordHash(){return passwordHash;}
     public String getEmail(){return email;}
     public LocalDateTime getCreatedAt(){return createdAt;}
