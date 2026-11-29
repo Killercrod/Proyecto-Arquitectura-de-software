@@ -13,8 +13,9 @@ El backend (Spring Boot 4.2, Java 21, Spring Data JPA y `mysql-connector-j`) ya 
 
 | Hecho | Evidencia |
 |---|---|
-| Hibernate no crea las tablas: solo valida que existan y coincidan con las entidades. Si falta una tabla o una columna, la aplicación no arranca. | `application.properties:21` → `spring.jpa.hibernate.ddl-auto=validate` |
-| La base es `corvus_db` en el puerto 3307. | `application.properties:15` |
+| Hibernate no crea las tablas: solo valida que existan y coincidan con las entidades. Si falta una tabla, la aplicación no arranca. | `application.properties:19` → `spring.jpa.hibernate.ddl-auto=validate`. La línea 16 dice `none`, pero en Spring gana la última. **Prueba:** al renombrar la tabla `events`, el backend no arrancó: `Schema validation: missing table [events]` |
+| La base es `corvus_db` en el puerto 3307, con el usuario `corvus_user_db`. | `application.properties:13-15` |
+| Los identificadores son `Integer` y la posición de la imagen es `Short`. | `model/*.java` (commit a53b79f) |
 | "Eliminar" un producto no borra la fila: la marca como inactiva. | `ProductService.java:126-127` → `deactivate()` llama a `setActive(false)`; `ProductController.java:68` |
 
 ## Decisión
@@ -31,7 +32,7 @@ Con `validate`, el esquema tiene que existir antes de arrancar el backend. Por e
 
 | Requisito del README | Columna |
 |---|---|
-| Identificador único | `id BIGINT AUTO_INCREMENT PRIMARY KEY` |
+| Identificador único | `id INT AUTO_INCREMENT PRIMARY KEY` (coincide con el `Integer` de la entidad) |
 | Campo de texto | `name VARCHAR(150)` y `description TEXT` |
 | Campo numérico | `price DECIMAL(10,2)` y `stock INT` |
 
@@ -68,13 +69,19 @@ La columna `is_active BOOLEAN NOT NULL DEFAULT TRUE` existe porque el servicio y
 
 ### D6. MySQL en Docker para desarrollo
 
-`docker-compose.yml` levanta MySQL 8.4 en el puerto 3307 y ejecuta `schema.sql` y `seed.sql` la primera vez.
+`docker-compose.yml` levanta MySQL 8.4 en el puerto 3307, crea el usuario `corvus_user_db` con permisos solo sobre `corvus_db` y ejecuta `schema.sql` y `seed.sql` la primera vez. La contraseña de `root` es aleatoria y nadie la usa.
 
 **Por qué:** con un solo comando, cualquier integrante obtiene la misma versión de MySQL con el esquema y los datos cargados, sin instalar MySQL ni ejecutar scripts a mano. Usamos el puerto 3307, el que ya espera `application.properties`, para no chocar con un MySQL local en el 3306. MySQL 8.4 es la versión LTS, y desde la 8.0.16 MySQL respeta las restricciones `CHECK` de D4; las versiones anteriores las ignoraban.
 
-### D7. El administrador no se carga en `seed.sql`
+### D7. El administrador de prueba se carga en `seed.sql`, ya cifrado
 
-**Por qué:** la contraseña tiene que quedar cifrada con el mismo `PasswordEncoder` que usa el login. Eso ya lo hace `AdminSeeder` al arrancar si la tabla está vacía, y repetirlo en SQL duplicaría la lógica.
+El commit a53b79f eliminó `AdminSeeder`, la clase que creaba al administrador al arrancar. Sin un administrador en la base no hay login, y sin login no se puede crear, editar ni eliminar.
+
+`seed.sql` inserta `admin@corvus.com` con un hash BCrypt de costo 12, el mismo algoritmo y costo que `SecurityConfig.passwordEncoder()`. La base nunca guarda la contraseña en texto plano.
+
+**Prueba:** `POST /api/admins/login` con la contraseña correcta devuelve un JWT; con una incorrecta, `401 "Correo o contraseña incorrectos"`.
+
+**Límite:** es un dato de desarrollo; la contraseña está escrita en el comentario de `seed.sql`. En un despliegue real el administrador se crearía con una contraseña que no esté en el repositorio.
 
 ## Alternativas descartadas
 
@@ -87,14 +94,16 @@ La columna `is_active BOOLEAN NOT NULL DEFAULT TRUE` existe porque el servicio y
 
 ## Consecuencias
 
-- Cualquier cambio en una entidad JPA exige el mismo cambio en `schema.sql`; si no, el backend no arranca. Es intencional: hace evidente cuando el código y la base se desalinean.
+- Cualquier cambio en una entidad JPA exige el mismo cambio en `schema.sql`. Si falta una tabla o una columna, el backend no arranca (probado). Ojo: la validación **no** detecta diferencias de tamaño entre tipos numéricos; con columnas `BIGINT` y entidades `Integer` el backend arrancó igual (probado). Por eso, al cambiar los modelos a `Integer` (commit a53b79f), también cambiamos el esquema a `INT` a mano.
 - Los scripts de `db/` solo se ejecutan con el volumen vacío. Para aplicar un cambio de esquema: `docker compose down -v && docker compose up -d` (borra los datos de desarrollo).
 
 ## Cómo reproducir
 
 ```bash
 cd corvus-backend
-DB_PASSWORD=<valor de spring.datasource.password> docker compose up -d
+DB_PASSWORD='<valor de spring.datasource.password>' docker compose up -d
 sh mvnw spring-boot:run
 curl http://localhost:8080/api/categories
+curl -X POST http://localhost:8080/api/admins/login -H 'Content-Type: application/json' \
+     -d '{"email":"admin@corvus.com","password":"Corvus2026!"}'
 ```

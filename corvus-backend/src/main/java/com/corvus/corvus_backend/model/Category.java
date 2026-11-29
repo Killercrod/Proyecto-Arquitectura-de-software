@@ -17,7 +17,7 @@ public class Category {
     // tabla bd
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    private Integer id;
 
     @Column(nullable = false, length = 100, unique = true) // NOT NULL, VARCHAR(100), sin repetidos
     private String name;
@@ -32,7 +32,7 @@ public class Category {
     public void setName(String name) {
         this.name = name;
     }
-    public Long getId(){
+    public Integer getId(){
         return id;
     }
 

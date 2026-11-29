@@ -1,8 +1,12 @@
 -- Los scripts se leen como UTF-8 (sin esto el cliente mysql los toma como latin1 y rompe los acentos).
 SET NAMES utf8mb4;
--- Datos de prueba. El administrador NO se inserta aquí: lo crea AdminSeeder al arrancar,
--- porque la contraseña se cifra con el PasswordEncoder de la aplicación.
+-- Datos de prueba (solo desarrollo).
 USE corvus_db;
+
+-- Administrador de prueba: admin@corvus.com / Corvus2026!
+-- Hash BCrypt de costo 12, el mismo que usa SecurityConfig.passwordEncoder().
+INSERT INTO administrators (email, password_hash, created_at) VALUES
+  ('admin@corvus.com', '$2a$12$IvDD8gaNbsyzCCeFBS7clOWFPDS6f4PErz/0ixzU7KjuNOCGTjvyi', NOW(6));
 
 INSERT INTO categories (name) VALUES
   ('Café caliente'), ('Café frío'), ('Postres'), ('Panadería');

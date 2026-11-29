@@ -48,7 +48,7 @@ public class SecurityConfig {
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         // Públicas: login y todo lo que muestra el catálogo
-                        .requestMatchers(HttpMethod.POST, "/api/administrators/login").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/admins/login").permitAll()
                         .requestMatchers(HttpMethod.GET,
                                 "/api/products/**", "/api/categories/**", "/api/events/**", "/uploads/**").permitAll()
                         // Todo lo demás (crear, editar, borrar, admins) exige token

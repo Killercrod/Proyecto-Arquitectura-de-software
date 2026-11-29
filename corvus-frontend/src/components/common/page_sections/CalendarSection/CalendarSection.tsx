@@ -20,15 +20,15 @@ const CalendarSection  = ({}: CalendarSectionProps) => {
 		<section className='calendar-section calendar-section_layout'>
  			<article className='calendar-section--content'>
 				<div className='section-identity'>
-					<GuideText guideText='Próximas paradas'/>
-					<MainTittle tittle='Nos vemos en tu universo'/>
-					<p className='identity-text'>Ferias, convenciones, bazares y encuentros  donde podrás
-						descubrir nuestras <br className='break'/>piezas en persona
+					<GuideText guideText='Próximos eventos'/>
+					<MainTittle tittle='¡Baraja tus cartas, nos vemos en el duelo!'/>
+					<p className='identity-text'>Torneos, ligas, intercambios y prelanzamientos  donde podrás
+						descubrir nuestras <br className='break'/>cartas en persona
 					</p>
 				</div>
 
 				<div className='section-calendarBtn'>
-					<p className='calendar-text'>No te pierdas los eventos</p>
+					<p className='calendar-text'>¡No te pierdas los eventos!</p>
 					<ButtonApp buttonText='Abrir calendario' icon={<CiCalendar/>} functionClick={() => setState(true)}/>
 					
 

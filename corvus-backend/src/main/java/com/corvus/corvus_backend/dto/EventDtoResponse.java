@@ -6,7 +6,7 @@ import java.time.LocalTime;
 
 
 public record EventDtoResponse(
-        Long id,
+        Integer id,
         String title,
         String location,
         LocalDate date,

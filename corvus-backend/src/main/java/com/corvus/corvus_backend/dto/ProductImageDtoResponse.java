@@ -1,8 +1,8 @@
 package com.corvus.corvus_backend.dto;
 
 public record ProductImageDtoResponse(
-    Long id,
-    int position,
+    Integer id,
+    Short position,
     String umageUrl
 ) {
     
