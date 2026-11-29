@@ -1,0 +1,23 @@
+# MySQL para desarrollo. Puerto 3307 y base corvus_db, igual que application.properties.
+# Uso: DB_PASSWORD=<contraseña de spring.datasource.password> docker compose up -d
+# Los scripts de db/ solo se ejecutan la primera vez (volumen vacío).
+# Para recrear la base desde cero: docker compose down -v && docker compose up -d
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: corvus-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD}
+    ports:
+      - "3307:3306"
+    volumes:
+      - corvus-mysql-data:/var/lib/mysql
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./db/seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-p$$MYSQL_ROOT_PASSWORD"]
+      interval: 5s
+      retries: 20
+
+volumes:
+  corvus-mysql-data:
