@@ -15,7 +15,7 @@ import org.springframework.web.multipart.MultipartFile;
 public record ProductUpdateDtoRequest(
 
         @Positive(message = "La categoría debe ser válida")
-        Long categoryId,
+        Integer categoryId,
 
         // (?s).*\S.* = "tiene al menos un carácter que no sea espacio"
         @Pattern(regexp = "(?s).*\\S.*", message = "El nombre no puede estar vacío")

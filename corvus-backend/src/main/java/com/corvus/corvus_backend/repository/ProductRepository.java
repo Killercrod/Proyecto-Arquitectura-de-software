@@ -13,7 +13,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 @Repository 
-public interface ProductRepository extends JpaRepository<Product, Long>{
+public interface ProductRepository extends JpaRepository<Product, Integer>{
     // meetodos
 
     // categoryExist(){} -> implementado por jpa en CategoryRepository
@@ -34,13 +34,13 @@ public interface ProductRepository extends JpaRepository<Product, Long>{
               AND (:categoryId IS NULL OR p.category.id = :categoryId)
               AND LOWER(p.name) LIKE LOWER(CONCAT('%', :search, '%'))
             """)
-    Page<Product> search(@Param("categoryId") Long categoryId,
+    Page<Product> search(@Param("categoryId") Integer categoryId,
                          @Param("search") String search,
                          Pageable pageable);
 
-    boolean existsByCategoryId(Long categoryId);
+    boolean existsByCategoryId(Integer categoryId);
 
     // findById de Node (solo activos)
     @EntityGraph(attributePaths = "category")
-    Optional<Product> findByIdAndActiveTrue(Long id);
+    Optional<Product> findByIdAndActiveTrue(Integer id);
 }

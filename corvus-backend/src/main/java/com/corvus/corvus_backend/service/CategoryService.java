@@ -29,7 +29,7 @@ public class CategoryService {
     }
 
     @Transactional(readOnly = true)
-    public CategoryDtoResponse findById(Long id) {
+    public CategoryDtoResponse findById(Integer id) {
         return toResponse(categoryRepository.findByIdWithProductCount(id)
                 .orElseThrow(this::notFound));
     }
@@ -47,7 +47,7 @@ public class CategoryService {
     }
 
     @Transactional
-    public CategoryDtoResponse update(Long id, CategoryDtoRequest request) {
+    public CategoryDtoResponse update(Integer id, CategoryDtoRequest request) {
         Category category = categoryRepository.findById(id).orElseThrow(this::notFound);
         String name = request.name().trim();
 
@@ -61,7 +61,7 @@ public class CategoryService {
     }
 
     @Transactional
-    public void delete(Long id) {
+    public void delete(Integer id) {
         Category category = categoryRepository.findById(id).orElseThrow(this::notFound);
 
         // Productos activos o no: la llave foránea impediría borrarla
