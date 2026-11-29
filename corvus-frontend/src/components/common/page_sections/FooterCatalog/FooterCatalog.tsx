@@ -13,17 +13,19 @@ export const FooterCatalog = ({}: FooterCatalogProps) => {
  			<div className='web-contact-information'>
 				<div className='web-identity'>
 					<BrandLogo 
-						webName="Soft Universe Catalog"
-						initials="SUC"
+						webName="Corvus Café"
+						initials="TCG"
 					/>
 
 					<p className='web-description'>Figuras, historias y objetos par universos únicos</p>
 				</div>
 
 				<ContactDetails
+					facebookLink='https://www.facebook.com/people/Corvus-TCG-Cafe/61592783244812/'
+					instragramLink='https://www.instagram.com/corvus_tcg/'
 					headingSocialMedia="Síguenos"
 					headingContactOption="Contacto"
-					mail="softuniverse@gmail.com"
+					mail="hola.corvustcg@gmail.com"
 					phone="9991358511"
 					schedule="Lun-Vie: 10:00 - 18:00"
 				/>
