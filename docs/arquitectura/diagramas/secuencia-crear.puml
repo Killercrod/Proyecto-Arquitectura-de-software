@@ -1,0 +1,49 @@
+@startuml secuencia-crear
+title Secuencia: crear producto
+actor Administrador
+participant "ProductForm" as F
+participant "ProductModal" as M
+participant "ProductService.ts" as FS
+participant "SecurityConfig" as SEC
+participant "ProductController" as C
+participant "ProductService" as S
+participant "FileStorageService" as FILES
+participant "CategoryRepository" as CR
+participant "ProductRepository" as R
+database MySQL
+
+Administrador -> F : llena el formulario y envía
+F -> F : valida con zod (createProductSchema)
+alt datos inválidos
+  F --> Administrador : mensajes por campo
+else datos válidos
+  F -> M : onSubmit(FormData)
+  M -> FS : createProduct(FormData)
+  FS -> SEC : POST /api/products (Bearer token)
+  alt sin token o token vencido
+    SEC --> FS : 401 "Sesión no válida o expirada"
+  else token válido
+    SEC -> C : create(@Valid ProductDtoRequest)
+    note right of C : Bean Validation; si falla,\nGlobalExceptionHandler responde 400
+    C -> S : create(request)
+    S -> S : validateImageCount (0 a 4; las imágenes son opcionales)
+    S -> CR : findById(categoryId)
+    CR -> MySQL : SELECT categories
+    alt categoría no existe
+      S --> C : ResponseStatusException(400)
+    else categoría existe
+      S -> FILES : storeAll(images)
+      note right of FILES : valida la firma binaria\n(JPEG, PNG, WebP)
+      FILES --> S : URLs
+      S -> S : registerFileCleanup (borra archivos si hay rollback)
+      S -> R : save(product)
+      R -> MySQL : INSERT products, product_images
+      S --> C : ProductDtoResponse
+      C --> FS : 201 { success:true, message, data }
+      FS --> M : ok
+      M -> M : cierra modal, onSaved() → recarga la lista
+    end
+  end
+  M --> Administrador : resultado o mensaje de error
+end
+@enduml

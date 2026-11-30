@@ -1,0 +1,34 @@
+@startuml secuencia-listar
+title Secuencia: listar productos (al iniciar la vista)
+actor Administrador
+participant "AdministrativeProducts" as UI
+participant "useApi" as HOOK
+participant "ProductService.ts" as FS
+participant "ProductController" as C
+participant "ProductService" as S
+participant "ProductRepository" as R
+database MySQL
+
+Administrador -> UI : abre /admin/products
+UI -> HOOK : useApi(getProducts, {autoFetch:true})
+HOOK -> FS : getProducts()
+FS -> C : GET /api/products?page=1&limit=12
+C -> S : findAll(page, limit, categoryId, search)
+alt filtros inválidos (page<1, limit>100...)
+  S --> C : ResponseStatusException(400)
+  C --> FS : 400 { success:false, message }
+  FS --> HOOK : error
+  HOOK --> UI : error
+  UI --> Administrador : "No se pudieron cargar los productos"
+else filtros válidos
+  S -> R : search(categoryId, search, pageable)
+  R -> MySQL : SELECT ... WHERE is_active = 1 ... LIMIT
+  MySQL --> R : filas
+  R --> S : Page<Product>
+  S --> C : Page<ProductDtoResponse>
+  C --> FS : 200 { success:true, data, pagination }
+  FS --> HOOK : respuesta
+  HOOK --> UI : data
+  UI --> Administrador : tabla de productos
+end
+@enduml

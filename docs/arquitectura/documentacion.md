@@ -1,0 +1,333 @@
+# Documentación de arquitectura: Aplicación CRUD de productos (Corvus Café)
+
+> Estructura según el README del proyecto (secciones 1 a 5). Cada decisión cita el archivo del código o la prueba que la respalda. Los diagramas están en `diagramas/` (código PlantUML).
+
+---
+
+## 1. Descripción de funcionalidades
+
+### Objetivo principal
+
+Permitir que un administrador gestione el catálogo de productos de la cafetería Corvus: consultar, crear, editar y dar de baja productos guardados en una tabla MySQL. Los mismos datos alimentan el catálogo público que ven los clientes.
+
+La tabla principal es `products` y cumple el requisito del README de tener al menos un identificador único, un campo de texto y un campo numérico:
+
+| Requisito | Columna |
+|---|---|
+| Identificador único | `id INT AUTO_INCREMENT` |
+| Texto | `name VARCHAR(150)`, `description TEXT` |
+| Numérico | `price DECIMAL(10,2)`, `stock INT` |
+
+### Funcionalidades
+
+| # | Funcionalidad | Estado | Evidencia |
+|---|---|---|---|
+| F1 | Al iniciar la vista se listan los registros de la tabla | ✅ | `AdministrativeProducts.tsx` usa `useApi(getProducts, { autoFetch: true })` |
+| F2 | Crear un registro (botón arriba de la tabla) | ✅ | Botón "Nuevo producto" → `ProductModal` → `POST /api/products` |
+| F3 | Editar los valores de un registro | ✅ | Botón "Editar" en `ProductRow` → `PATCH /api/products/{id}` |
+| F4 | Eliminar un registro | ✅ | Botón "Eliminar" en `ProductRow` → `handleDelete` pide confirmación con `window.confirm` → `DELETE /api/products/{id}` |
+| F5 | Casilla de verificación por registro | ❌ Pendiente | Issue #5 |
+| F6 | Borrar los registros seleccionados (botón arriba de la tabla) | ❌ Pendiente | Backend en el PR #23 (issue #3); frontend pendiente (issue #6) |
+| F7 | Manejo de excepciones | ✅ | `GlobalExceptionHandler` (10 tipos de excepción, ver §2.6) |
+
+Funcionalidades adicionales (puntos extra del README):
+
+| # | Funcionalidad | Evidencia |
+|---|---|---|
+| E1 | Paginación | `GET /api/products?page=&limit=` devuelve `pagination { page, limit, total, totalPages }`; componente `Pagination` |
+| E2 | Búsqueda por nombre y filtro por categoría | Parámetros `search` y `categoryId`; componente `SearchBar` |
+| E3 | Manejo de sesiones | Login con JWT, `ProtectedRoute` en `/admin`, token en `localStorage` |
+| E4 | Ventanas flotantes | `Modal`, `ProductModal`, `LoginModal` |
+| E5 | Imágenes de producto (hasta 4) | `FileStorageService` |
+
+---
+
+## 2. Descripción de componentes
+
+Diagrama: `diagramas/componentes.puml`. Usa la notación UML de interfaces: el componente que ofrece una interfaz se une a su círculo (*provided*, lollipop) y el que la usa se une con un semicírculo (*required*, socket).
+
+### Decisión de arquitectura: cliente-servidor con un backend en capas
+
+La aplicación se divide en dos procesos que se comunican por HTTP/JSON: un frontend SPA en el navegador y un backend REST. A su vez, el backend se organiza en capas (controlador → servicio → repositorio).
+
+**Por qué:**
+- **Separación de responsabilidades verificable en el código.** Ningún controlador accede a la base: `ProductController` solo llama a `ProductService`, y solo los repositorios hablan con MySQL. Así un cambio en la base no toca el frontend, y un cambio en la interfaz no toca la base.
+- **El frontend no puede saltarse las reglas.** Toda la validación que protege los datos se repite en el backend (`@Valid` en los DTO) y en la base (restricciones `CHECK`, `FOREIGN KEY` y `UNIQUE`; ver ADR-001). La validación con zod del frontend solo mejora la experiencia del usuario.
+- **Cada parte se puede probar por separado.** El backend se probó con `curl`, sin abrir el frontend (ver las pruebas en §4).
+
+**Alternativa descartada:** una aplicación monolítica con vistas generadas en el servidor (por ejemplo, Thymeleaf). Mezclaría presentación y lógica en un mismo proceso, y el equipo ya tenía el frontend construido en React.
+
+### 2.1 Frontend SPA (vista de productos)
+
+- **Nombre:** Frontend SPA, módulo de productos.
+- **Descripción:** interfaz web donde el administrador consulta y gestiona los productos. Valida los formularios antes de enviarlos y muestra los errores que devuelve la API.
+- **Dependencias con otros componentes:** API de productos (`IProductosREST`).
+- **Interfaces de salida (lo que ofrece al usuario):**
+  1. *Vista de lista de productos:* tabla con estados de carga, error y vacío.
+  2. *Formulario de producto:* modal de creación o edición, con validación por campo.
+  3. *Confirmación de borrado:* diálogo `window.confirm` del navegador.
+- **Interfaces de entrada (lo que consume):**
+  1. `IProductosREST`: `GET`, `POST`, `PATCH` y `DELETE` sobre `/api/products`.
+- **Interfaz interna:** la vista usa los clientes HTTP a través de `IServiciosProductos`, las funciones de `ProductService.ts` (`getProducts`, `getProductById`, `createProduct`, `updateProduct`, `deleteProduct`).
+- **Artefactos:** `corvus-frontend/package.json` (React 19, axios, react-hook-form, zod, react-router-dom), `src/services/ProductService.ts`, `src/services/AxiosService.ts` (URL base e interceptor que agrega el token), `src/schemas/productSchema.ts`.
+
+### 2.2 Seguridad (SecurityConfig)
+
+- **Descripción:** filtro que deja pasar sin token las lecturas públicas (`GET /api/products/**`) y exige un JWT válido para crear, editar y eliminar.
+- **Dependencias:** ninguna de negocio; usa Spring Security y OAuth2 Resource Server.
+- **Interfaces de salida:**
+  1. *Filtro de autorización:* responde `401 { success:false, message }` si el token falta o venció.
+  2. *PasswordEncoder:* BCrypt con costo 12.
+  3. *JwtEncoder/JwtDecoder:* HMAC-SHA256.
+- **Interfaces de entrada:** cabecera `Authorization: Bearer <token>`.
+- **Artefactos:** `config/SecurityConfig.java`, `application.properties` (`app.jwt.secret`, `app.cors.allowed-origin`).
+- **Por qué sesiones sin estado (STATELESS) con JWT:** el servidor no guarda sesiones en memoria, así que se puede reiniciar o replicar sin desconectar a nadie. **Prueba:** `DELETE /api/products/1` sin token responde `401`.
+
+### 2.3 API de productos (ProductController)
+
+- **Descripción:** punto de entrada HTTP del módulo. Convierte las peticiones en llamadas al servicio y las respuestas al formato estándar `ApiResponse`.
+- **Dependencias:** Lógica de productos (`IGestionProductos`).
+- **Interfaces de salida (`IProductosREST`):**
+
+| Nombre | Método y ruta | Descripción |
+|---|---|---|
+| listar | `GET /api/products?page&limit&categoryId&search` | Lista paginada de productos activos |
+| obtener | `GET /api/products/{id}` | Un producto activo |
+| crear | `POST /api/products` (multipart) | Crea un producto con 0 a 4 imágenes (opcionales); responde 201 |
+| actualizar | `PATCH /api/products/{id}` (multipart) | Actualización parcial |
+| eliminar | `DELETE /api/products/{id}` | Baja lógica |
+
+- **Interfaces de entrada:** `IGestionProductos`.
+- **Artefactos:** `controller/ProductController.java`, `dto/ApiResponse.java`, `dto/Product*Dto*.java`.
+- **Por qué `PATCH` y no `PUT` para editar:** el formulario de edición solo envía los campos que cambiaron (`buildProductFormData` descarta los vacíos), y `PATCH` es el método HTTP para actualizaciones parciales.
+- **Por qué un formato único `{ success, message, data, pagination }`:** el frontend lee siempre `response.data.message` para mostrar errores (`ProductModal.getProductErrorMessage`), sin importar qué falló.
+
+### 2.4 Lógica de productos (ProductService)
+
+- **Descripción:** reglas de negocio: validar filtros y cantidad de imágenes, verificar que la categoría exista, aplicar la baja lógica y mantener consistentes la base y los archivos.
+- **Dependencias:** Acceso a datos (`IRepositorioProductos`) y Almacenamiento de imágenes (`IAlmacenImagenes`).
+- **Interfaces de salida (`IGestionProductos`):** `findAll`, `findById`, `create`, `update`, `deactivate` (detalle en §3).
+- **Interfaces de entrada:** `IRepositorioProductos`, `IAlmacenImagenes`.
+- **Artefactos:** `service/ProductService.java`.
+- **Por qué las operaciones son transaccionales (`@Transactional`):** crear un producto escribe en dos tablas (`products` y `product_images`), así que se guardan ambas o ninguna.
+- **Por qué `registerFileCleanup`:** las imágenes viven en disco, fuera de la transacción de MySQL. Si el `INSERT` falla, se borran las imágenes recién subidas; si la edición se confirma, se borran las imágenes reemplazadas. Así no quedan archivos huérfanos ni productos que apunten a imágenes borradas.
+
+### 2.5 Almacenamiento de imágenes (FileStorageService)
+
+- **Descripción:** guarda y borra las imágenes de los productos en `uploads/products`.
+- **Interfaces de salida (`IAlmacenImagenes`):** `storeAll(files) → URLs`, `delete(url)`.
+- **Artefactos:** `service/FileStorageService.java`; `application.properties` (`app.upload-dir`, límite de 5 MB por archivo y 21 MB por petición).
+- **Por qué valida los primeros bytes del archivo y no su extensión:** la extensión y el `Content-Type` los controla el cliente y se pueden falsificar. La firma binaria (JPEG `FF D8 FF`, PNG `89 50 4E 47`, WebP `RIFF....WEBP`) es la del contenido real.
+- **Por qué nombra los archivos con UUID:** evita choques de nombres y que un nombre malicioso (`../../x`) escriba fuera de la carpeta.
+
+### 2.6 Manejo de errores (GlobalExceptionHandler)
+
+- **Descripción:** convierte cualquier excepción en una respuesta `{ success:false, message }` con el código HTTP correcto. Cubre el criterio "manejo de al menos una excepción en el componente" de la rúbrica.
+- **Interfaces de salida:**
+
+| Excepción | HTTP | Mensaje | Prueba ejecutada |
+|---|---|---|---|
+| `ResponseStatusException` | El que traiga | El de la excepción | `GET /api/products/999` → 404 "Producto no encontrado"; `?page=0` → 400 "Los filtros de búsqueda no son válidos" |
+| `BindException` (validación de DTO) | 400 | Mensajes de cada campo | — |
+| `MethodArgumentTypeMismatchException` | 400 | "Parámetro inválido: id" | `GET /api/products/abc` → 400 |
+| `HttpMessageNotReadableException` | 400 | "Cuerpo de la petición inválido" | — |
+| `DataIntegrityViolationException` | 409 | "...datos relacionados o repetidos" | — |
+| `MaxUploadSizeExceededException` | 413 | "Cada imagen puede pesar máximo 5 MB" | — |
+| `HttpMediaTypeNotSupportedException` | 415 | "Tipo de contenido no soportado" | — |
+| `NoResourceFoundException` | 404 | "Ruta no encontrada" | — |
+| `HttpRequestMethodNotSupportedException` | 405 | "Método no permitido" | — |
+| `Exception` (cualquier otra) | 500 | "Error interno del servidor" (el detalle solo va al log) | — |
+
+- **Artefactos:** `exception/GlobalExceptionHandler.java`.
+- **Por qué centralizarlo:** sin él, cada controlador tendría que repetir sus `try/catch`, y un error no previsto devolvería al cliente la traza de Java, que expone detalles internos.
+
+### 2.7 Acceso a datos (ProductRepository, CategoryRepository)
+
+- **Descripción:** consultas a MySQL mediante Spring Data JPA.
+- **Interfaces de salida (`IRepositorioProductos`):** `search(categoryId, search, pageable)`, `findByIdAndActiveTrue(id)`, `existsByCategoryId(id)`, más las heredadas de `JpaRepository` (`save`, `findById`, ...).
+- **Interfaces de entrada:** JDBC (`mysql-connector-j`).
+- **Artefactos:** `repository/*.java`, `pom.xml` (`spring-boot-starter-data-jpa`, `mysql-connector-j`), `application.properties` (`spring.datasource.*`).
+- **Por qué JPA con consultas con parámetros:** `:search` y `:categoryId` se envían como parámetros, nunca concatenados al SQL, lo que impide la inyección SQL.
+
+### 2.8 Base de datos MySQL
+
+- **Descripción:** persistencia. Las decisiones y sus pruebas están en `docs/decisiones/ADR-001-esquema-base-de-datos.md`.
+- **Artefactos:** `corvus-backend/db/schema.sql`, `db/seed.sql`, `docker-compose.yml`.
+
+---
+
+## 3. Descripción de clases
+
+Diagrama: `diagramas/clases.puml`. Se describen las clases del módulo de productos del backend.
+
+### 3.1 ProductController
+
+- **Descripción:** controlador REST del recurso `/api/products`.
+- **Dependencias:**
+  - `ProductService` (composición, inyectada por constructor): le delega toda la lógica.
+- **Atributos:**
+
+| Nombre | Tipo | Visibilidad | Por omisión | Descripción |
+|---|---|---|---|---|
+| productService | ProductService | private final | inyectado | Servicio de productos |
+
+- **Funciones:**
+
+| Nombre | Argumentos | Retorno | Visib. | Servicio que implementa | Descripción |
+|---|---|---|---|---|---|
+| findAll | page:int=1, limit:int=12, categoryId:Integer, search:String="" | ApiResponse&lt;List&lt;ProductDtoResponse>> | public | API de productos / listar | Lista paginada |
+| findById | id:Integer | ApiResponse&lt;ProductDtoResponse> | public | API de productos / obtener | Un producto activo |
+| create | request:ProductDtoRequest | ApiResponse&lt;ProductDtoResponse> | public | API de productos / crear | Crea; HTTP 201 |
+| update | id:Integer, request:ProductUpdateDtoRequest | ApiResponse&lt;ProductDtoResponse> | public | API de productos / actualizar | Edición parcial |
+| delete | id:Integer | ApiResponse&lt;Void> | public | API de productos / eliminar | Baja lógica |
+
+### 3.2 ProductService
+
+- **Descripción:** reglas de negocio de los productos.
+- **Dependencias:**
+  - `ProductRepository`: leer y guardar productos.
+  - `CategoryRepository`: verificar que la categoría exista.
+  - `FileStorageService`: guardar y borrar imágenes.
+- **Atributos:**
+
+| Nombre | Tipo | Visibilidad | Por omisión | Descripción |
+|---|---|---|---|---|
+| MAX_IMAGES | int (static final) | private | 4 | Máximo de imágenes por producto |
+| productRepository | ProductRepository | private final | inyectado | |
+| categoryRepository | CategoryRepository | private final | inyectado | |
+| fileStorageService | FileStorageService | private final | inyectado | |
+
+- **Funciones:**
+
+| Nombre | Argumentos | Retorno | Visib. | Servicio que implementa | Descripción |
+|---|---|---|---|---|---|
+| findAll | page:int, limit:int, categoryId:Integer, search:String | Page&lt;ProductDtoResponse> | public | Lógica de productos / IGestionProductos | Valida filtros (page ≥ 1, 1 ≤ limit ≤ 100) y busca activos, del más reciente al más antiguo |
+| findById | id:Integer | ProductDtoResponse | public | IGestionProductos | 404 si no existe o está inactivo |
+| create | request:ProductDtoRequest | ProductDtoResponse | public | IGestionProductos | Valida imágenes y categoría, guarda archivos y producto |
+| update | id:Integer, request:ProductUpdateDtoRequest | ProductDtoResponse | public | IGestionProductos | Aplica solo los campos enviados; 400 si no hay cambios |
+| deactivate | id:Integer | void | public | IGestionProductos | `active = false` |
+| getActiveOrThrow | id:Integer | Product | private | — | Busca un producto activo o lanza 404 |
+| getCategoryOrThrow | id:Integer | Category | private | — | Busca la categoría o lanza 400 |
+| validateImageCount | count:int | void | private | — | Lanza 400 si hay más de 4 |
+| replaceImages | product:Product, urls:List&lt;String> | void | private | — | Reemplaza las imágenes con su posición |
+| registerFileCleanup | newUrls, oldUrls: List&lt;String> | void | private | — | Borra archivos según commit o rollback |
+| toResponse | product:Product | ProductDtoResponse | private | — | Entidad → DTO |
+
+### 3.3 FileStorageService
+
+- **Atributos:** `productsDir : Path` (private final), ruta absoluta de `uploads/products`.
+- **Funciones:**
+
+| Nombre | Argumentos | Retorno | Visib. | Servicio | Descripción |
+|---|---|---|---|---|---|
+| storeAll | files:List&lt;MultipartFile> | List&lt;String> | public | Almacenamiento / IAlmacenImagenes | Valida todas las imágenes y las guarda; si una falla, borra las ya guardadas |
+| delete | url:String | void | public | IAlmacenImagenes | Borra el archivo; si no existe, no hace nada |
+| detectExtension | file:MultipartFile | String | private | — | Lee 12 bytes y devuelve .jpg, .png o .webp, o lanza 400 |
+
+### 3.4 ProductRepository (interfaz)
+
+- **Descripción:** extiende `JpaRepository<Product, Integer>`; Spring genera la implementación.
+- **Funciones:**
+
+| Nombre | Argumentos | Retorno | Descripción |
+|---|---|---|---|
+| search | categoryId:Integer, search:String, pageable:Pageable | Page&lt;Product> | Activos, filtrados por categoría (opcional) y por nombre (sin distinguir mayúsculas) |
+| findByIdAndActiveTrue | id:Integer | Optional&lt;Product> | Un producto activo |
+| existsByCategoryId | categoryId:Integer | boolean | Impide borrar una categoría que tiene productos |
+
+### 3.5 Product (entidad)
+
+- **Dependencias:**
+  - `Category` (muchos a uno, obligatoria): clasifica el producto.
+  - `ProductImage` (composición uno a muchos, de 0 a 4): sus imágenes, que se borran con él (`cascade = ALL`, `orphanRemoval = true`).
+- **Atributos:**
+
+| Nombre | Tipo | Visibilidad | Por omisión | Descripción |
+|---|---|---|---|---|
+| id | Integer | private | autoincremental | Identificador |
+| name | String | private | — | Nombre (máx. 150) |
+| description | String | private | — | Descripción (TEXT) |
+| price | BigDecimal | private | — | Precio exacto, 2 decimales |
+| stock | int | private | — | Existencias |
+| active | boolean | private | true | `false` = dado de baja |
+| category | Category | private | — | Categoría |
+| images | List&lt;ProductImage> | private | lista vacía | Ordenadas por `position` |
+| createdAt | LocalDateTime | private | fecha de inserción (`@PrePersist`) | No se modifica |
+| updatedAt | LocalDateTime | private | null | Se actualiza en cada `UPDATE` (`@PreUpdate`) |
+
+- **Funciones:** getters, setters de los campos editables (`id` y las fechas no tienen setter) y `addProductImage(image)`, que mantiene la relación en ambos sentidos.
+
+### 3.6 Category y ProductImage (entidades)
+
+- **Category:** `id : Integer`, `name : String` (único, máx. 100).
+- **ProductImage:** `id : Integer`, `product : Product`, `position : Short` (1 a 4; columna `TINYINT UNSIGNED`), `imageUrl : String` (máx. 500).
+
+### 3.7 DTO
+
+| Clase | Uso | Por qué existe |
+|---|---|---|
+| ProductDtoRequest | Cuerpo de *crear*; obligatorios `categoryId`, `name`, `description`, `price` y `stock`; `images` es opcional (0 a 4) | Las reglas de validación (`@NotBlank`, `@DecimalMin`, `@Digits`...) se declaran una sola vez |
+| ProductUpdateDtoRequest | Cuerpo de *actualizar*; todos opcionales; `hasChanges()` | Permite la edición parcial |
+| ProductDtoResponse | Respuesta; incluye `categoryName` | No expone la entidad JPA (evita ciclos `Product ↔ ProductImage` y la carga perezosa fuera de la transacción) |
+| ApiResponse&lt;T> | Envoltorio de todas las respuestas | Formato único para éxito y error (ver §2.3) |
+| PaginationDto | page, limit, total, totalPages | Lo necesita el componente `Pagination` |
+
+### 3.8 GlobalExceptionHandler
+
+- **Atributos:** `log : Logger` (private static final).
+- **Funciones:** un método `handleX(ex) → ResponseEntity<ApiResponse<Void>>` por cada excepción de la tabla de §2.6.
+
+---
+
+## 4. Descripción de las secuencias
+
+| Diagrama | Archivo | Descripción |
+|---|---|---|
+| Listar productos | `diagramas/secuencia-listar.puml` | Al abrir la vista, `useApi` pide la primera página; el servicio valida los filtros y el repositorio consulta solo los productos activos. |
+| Crear producto | `diagramas/secuencia-crear.puml` | Se valida en tres niveles: zod en el navegador, Bean Validation en el DTO y reglas de negocio en el servicio. Las imágenes se guardan antes del `INSERT` y se borran si la transacción se revierte. |
+| Editar producto | `diagramas/secuencia-editar.puml` | Solo se envían y aplican los campos modificados. Si cambian las imágenes, las viejas se borran únicamente después del commit. |
+| Eliminar producto | `diagramas/secuencia-eliminar.puml` | Confirmación con `window.confirm` y baja lógica (`is_active = 0`); la fila se conserva. |
+| Eliminar seleccionados | `diagramas/secuencia-eliminar-seleccionados.puml` | Backend en el PR #23 (issue #3); frontend pendiente (issues #5 y #6). Varias bajas en una sola petición: da de baja los ids activos y responde cuáles se borraron (`deleted`) y cuáles no se encontraron (`notFound`). |
+
+### Pruebas que respaldan los diagramas
+
+Se ejecutaron el 29/11/2026 contra el backend de `main` y la base creada con `db/schema.sql` y `db/seed.sql`:
+
+| Petición | Resultado obtenido |
+|---|---|
+| `POST /api/admins/login` con contraseña correcta | 200; devuelve un JWT |
+| `POST /api/admins/login` con contraseña incorrecta | 401 "Correo o contraseña incorrectos" |
+| `POST /api/products` con token e imagen PNG | 201 "Producto creado correctamente"; producto id 12 con su imagen |
+| `POST /api/products` con un archivo de texto renombrado a `.png` | 400 "Solo se permiten imágenes JPEG, PNG o WebP" |
+| `POST /api/products` con `price=-1` | 400 "El precio no puede ser negativo" |
+| `PATCH /api/products/12` con `price=55` | 200 "Producto actualizado correctamente"; solo cambió el precio |
+| `PATCH /api/products/12` sin campos | 400 "Debes proporcionar al menos un campo para actualizar" |
+| `DELETE /api/products/12` | 200 "Producto desactivado correctamente"; en MySQL la fila sigue con `is_active = 0` |
+| `GET /api/products/12` después de eliminar | 404 "Producto no encontrado" |
+| `GET /api/products?search=capu&limit=2` | 200; un resultado ("Capuchino") con `pagination { page:1, limit:2, total:1, totalPages:1 }` |
+| `GET /api/products/11` (producto dado de baja) | 404 "Producto no encontrado" |
+| `GET /api/products/999` | 404 "Producto no encontrado" |
+| `GET /api/products?page=0` | 400 "Los filtros de búsqueda no son válidos" |
+| `GET /api/products/abc` | 400 "Parámetro inválido: id" |
+| `DELETE /api/products/1` sin token | 401 "Sesión no válida o expirada..." |
+
+---
+
+## 5. Descripción de casos de uso
+
+- Video de la aplicación en ejecución: **[pendiente: enlace de YouTube]** (issue #17).
+
+---
+
+## Anexo: problemas conocidos al 29/11/2026
+
+Se documentan porque afectan el funcionamiento descrito arriba. Cada uno se verificó contra el código de `main` o con una prueba.
+
+| # | Problema | Evidencia | Impacto |
+|---|---|---|---|
+| P1 | El nombre del campo de la imagen no coincide | El backend envía `umageUrl` (`ProductImageDtoResponse`; probado en la respuesta de `POST /api/products`) y el frontend lee `url` (`getProductImage.ts`, `ProductImageType.ts`) | Las imágenes no se muestran |
+| P2 | Las imágenes no se sirven | El archivo existe en `uploads/products/`, pero `GET /uploads/products/<archivo>.png` responde **404** (probado). `SecurityConfig` permite la ruta, pero ningún `addResourceHandlers` publica la carpeta | Aunque se corrija P1, las imágenes no cargan |
+| P3 | Secretos en el repositorio | `application.properties`: contraseña de `corvus_user_db` y `app.jwt.secret` | Quien tenga acceso al repo puede fabricar un token de administrador |
+| P4 | `ddl-auto` está declarado dos veces | `application.properties`, líneas 16 (`none`) y 19 (`validate`). Gana la última (probado, ver ADR-001) | Confunde a quien lea el archivo; conviene dejar solo una |
+
+Problemas que ya se corrigieron en `main` (commits a53b79f y b6d0169): la ruta pública del login no coincidía con la del controlador, el frontend apuntaba a `localhost:3000/api/v1` y el botón de eliminar no estaba conectado.
