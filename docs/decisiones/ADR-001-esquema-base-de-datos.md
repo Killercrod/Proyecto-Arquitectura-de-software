@@ -15,7 +15,7 @@ El backend (Spring Boot 4.2, Java 21, Spring Data JPA y `mysql-connector-j`) ya 
 |---|---|
 | Hibernate no crea las tablas: solo valida que existan y coincidan con las entidades. Si falta una tabla, la aplicación no arranca. | `application.properties:19` → `spring.jpa.hibernate.ddl-auto=validate`. La línea 16 dice `none`, pero en Spring gana la última. **Prueba:** al renombrar la tabla `events`, el backend no arrancó: `Schema validation: missing table [events]` |
 | La base es `corvus_db` en el puerto 3307, con el usuario `corvus_user_db`. | `application.properties:13-15` |
-| Los identificadores son `Integer` en `main` (commit a53b79f) y `Long` en las ramas de los PR #21 y #23. La posición de la imagen es `Short`. | `model/*.java` |
+| Los identificadores son `Integer` (commit a53b79f) y la posición de la imagen es `Short`. El equipo decidió mantener `Integer`. | `model/*.java` |
 | "Eliminar" un producto no borra la fila: la marca como inactiva. | `ProductService.java:126-127` → `deactivate()` llama a `setActive(false)`; `ProductController.java:68` |
 
 ## Decisión
@@ -32,7 +32,7 @@ Con `validate`, el esquema tiene que existir antes de arrancar el backend. Por e
 
 | Requisito del README | Columna |
 |---|---|
-| Identificador único | `id BIGINT AUTO_INCREMENT PRIMARY KEY` (sirve para el `Integer` actual y para el `Long` de los PR #21 y #23; ver Consecuencias) |
+| Identificador único | `id INT AUTO_INCREMENT PRIMARY KEY` (coincide con el `Integer` de la entidad) |
 | Campo de texto | `name VARCHAR(150)` y `description TEXT` |
 | Campo numérico | `price DECIMAL(10,2)` y `stock INT` |
 
@@ -111,7 +111,7 @@ El controlador JDBC es `mysql-connector-j`, declarado en `pom.xml`.
 
 ## Consecuencias
 
-- Cualquier cambio en una entidad JPA exige el mismo cambio en `schema.sql`. Si falta una tabla o una columna, el backend no arranca (probado). Ojo: la validación **no** detecta diferencias de tamaño entre tipos numéricos; con columnas `BIGINT` y entidades `Integer` el backend arrancó igual (probado). Al revés no funciona: con columnas `INT` y entidades `Long` falla (`found [int], but expecting [bigint]`, reportado en la revisión del PR #20). Por eso las llaves son `BIGINT`: el backend arranca con las entidades `Integer` de `main` (probado) y con las `Long` de los PR #21 y #23.
+- Cualquier cambio en una entidad JPA exige el mismo cambio en `schema.sql`. Si falta una tabla o una columna, el backend no arranca (probado). Ojo: la validación **no** detecta diferencias de tamaño entre tipos numéricos; con columnas `BIGINT` y entidades `Integer` el backend arrancó igual (probado). Al revés no funciona: con columnas `INT` y entidades `Long` falla (`found [int], but expecting [bigint]`, reportado en la revisión del PR #20). Durante la revisión se probó `BIGINT` para admitir ambos tipos, pero el equipo decidió mantener `Integer` en todo el backend, así que las llaves son `INT`: Java y MySQL usan el mismo tipo. Si algún día se cambia a `Long`, hay que cambiar el esquema a `BIGINT` en el mismo PR.
 - Los scripts de `db/` solo se ejecutan con el volumen vacío. Para aplicar un cambio de esquema: `docker compose down -v && docker compose up -d` (borra los datos de desarrollo).
 
 ## Cómo reproducir
