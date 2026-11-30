@@ -12,6 +12,9 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
+/**
+ * Evento de la cafetería. Entidad de la tabla {@code events}.
+ */
 @Entity 
 @Table (name = "events")
 public class Event {
@@ -35,9 +38,20 @@ public class Event {
     @Column(name ="event_date",nullable = false)
     private LocalDate eventDate;
 
-    // constructor JPA
+    /**
+     * Constructor requerido por JPA.
+     */
     protected Event(){}
 
+    /**
+     * Crea Event con sus datos o dependencias.
+     *
+     * @param title título
+     * @param starTime hora de inicio
+     * @param place lugar
+     * @param evenDate fecha
+     * @param endTime hora final
+     */
     public Event(String title, LocalTime starTime, String place,
         LocalDate evenDate, LocalTime endTime){
         this.title= title;
@@ -49,19 +63,72 @@ public class Event {
 
     // metodos
 
-    //setters
+    /**
+     * Asigna: título.
+     *
+     * @param title título
+     */
     public void setTitle(String title) { this.title = title; }
+    /**
+     * Asigna: fecha.
+     *
+     * @param eventDate fecha
+     */
     public void setEventDate(LocalDate eventDate) { this.eventDate = eventDate; }
+    /**
+     * Asigna: hora de inicio.
+     *
+     * @param startTime hora de inicio
+     */
     public void setStartTime(LocalTime startTime) { this.startTime = startTime; }
+    /**
+     * Asigna: hora final.
+     *
+     * @param endTime hora final
+     */
     public void setEndTime(LocalTime endTime) { this.endTime = endTime; }
+    /**
+     * Asigna: lugar.
+     *
+     * @param place lugar
+     */
     public void setPlace(String place) { this.place = place; }   
 
-    //getters
+    /**
+     * Devuelve: identificador.
+     *
+     * @return identificador
+     */
     public Integer getId() { return id; }
+    /**
+     * Devuelve: título.
+     *
+     * @return título
+     */
     public String getTitle() { return title; }
+    /**
+     * Devuelve: fecha.
+     *
+     * @return fecha
+     */
     public LocalDate getEventDate() { return eventDate; }
+    /**
+     * Devuelve: hora de inicio.
+     *
+     * @return hora de inicio
+     */
     public LocalTime getStartTime() { return startTime; }
+    /**
+     * Devuelve: hora final.
+     *
+     * @return hora final
+     */
     public LocalTime getEndTime() { return endTime; }
+    /**
+     * Devuelve: lugar.
+     *
+     * @return lugar
+     */
     public String getPlace() { return place; }
     
 }

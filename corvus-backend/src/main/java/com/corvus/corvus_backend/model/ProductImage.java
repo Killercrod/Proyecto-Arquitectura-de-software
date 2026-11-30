@@ -13,6 +13,9 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
+/**
+ * Imagen de un producto. Entidad de la tabla {@code product_images}.
+ */
 @Entity 
 @Table (name="product_images")
 public class ProductImage {
@@ -31,8 +34,17 @@ public class ProductImage {
     @Column(name="image_url", nullable = false, length = 500)
     private String imageUrl;
 
-    // construtor
+    /**
+     * Constructor requerido por JPA.
+     */
     protected ProductImage(){}
+    /**
+     * Crea ProductImage con sus datos o dependencias.
+     *
+     * @param product producto al que pertenece
+     * @param position orden, desde 1
+     * @param imageUrl ruta pública del archivo
+     */
     public ProductImage(Product product, Short position, String imageUrl){
         this.product = product;
         this.position = position;
@@ -41,13 +53,36 @@ public class ProductImage {
 
     // metodos
 
-    // setters
+    /**
+     * Asigna: producto al que pertenece.
+     *
+     * @param producto producto al que pertenece
+     */
     public void setProduct(Product producto){
         this.product =producto;
     }
-    // getters
+    /**
+     * Devuelve: identificador.
+     *
+     * @return identificador
+     */
     public Integer getId() { return id; }
+    /**
+     * Devuelve: producto al que pertenece.
+     *
+     * @return producto al que pertenece
+     */
     public Product getProduct() { return product; }
+    /**
+     * Devuelve: orden.
+     *
+     * @return orden
+     */
     public Short getPosition() { return position; }
+    /**
+     * Devuelve: ruta pública del archivo.
+     *
+     * @return ruta pública del archivo
+     */
     public String getImageUrl() { return imageUrl; }
 }

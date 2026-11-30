@@ -8,8 +8,9 @@ import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 
 /**
- * Body de DELETE /api/v1/products -> {"ids" : [1, 2, 3]}
- * ProductBulkDeleteDtoRequest
+ * Cuerpo del borrado múltiple: {@code {"ids": [1, 2, 3]}}.
+ *
+ * @param ids de 1 a 100 ids positivos; los repetidos se ignoran
  */
 public record ProductBulkDeleteDtoRequest(
     @NotEmpty (message = "Debes seleccionar al menos un producto")

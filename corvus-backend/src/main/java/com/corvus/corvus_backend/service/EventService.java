@@ -13,27 +13,53 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+/**
+ * Lógica de eventos.
+ */
 @Service
 public class EventService {
 
     private final EventRepository eventRepository;
 
+    /**
+     * Crea EventService con sus datos o dependencias.
+     *
+     * @param eventRepository acceso a eventos
+     */
     public EventService(EventRepository eventRepository) {
         this.eventRepository = eventRepository;
     }
 
-    // ORDER BY event_date ASC, start_time ASC
+    /**
+     * Lista los eventos.
+     *
+     * @return eventos ordenados por fecha y hora de inicio
+     */
     @Transactional(readOnly = true)
     public List<EventDtoResponse> findAll() {
         return eventRepository.findAll(Sort.by("eventDate", "startTime"))
                 .stream().map(this::toResponse).toList();
     }
 
+    /**
+     * Busca un evento.
+     *
+     * @param id identificador
+     * @return el evento
+     * @throws ResponseStatusException 404 si no existe
+     */
     @Transactional(readOnly = true)
     public EventDtoResponse findById(Integer id) {
         return toResponse(getOrThrow(id));
     }
 
+    /**
+     * Crea un evento.
+     *
+     * @param request datos del evento
+     * @return el evento creado
+     * @throws ResponseStatusException 400 si la hora final no es posterior a la inicial
+     */
     @Transactional
     public EventDtoResponse create(EventDtoRequest request) {
         validateTimes(request.startTime(), request.endTime());
@@ -48,6 +74,12 @@ public class EventService {
     // implementacion futura
     // public EventDtoResponse update(Long id, EventUpdateDtoRequest request) {}
 
+    /**
+     * Borra un evento.
+     *
+     * @param id identificador
+     * @throws ResponseStatusException 404 si no existe
+     */
     @Transactional
     public void delete(Integer id) {
         eventRepository.delete(getOrThrow(id));

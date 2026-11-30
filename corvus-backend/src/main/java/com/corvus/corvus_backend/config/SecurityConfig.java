@@ -27,12 +27,20 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 /**
- * Equivalencia express.static('uploads'):
- * GET /uploads/products/x.jpg
+ * Seguridad de la API: rutas públicas, validación de JWT, CORS y cifrado de contraseñas.
+ * <p>Son públicos el login, las consultas de productos, categorías y eventos, y
+ * {@code GET /uploads/**}. Todo lo demás exige token.
  */
 @Configuration
 public class SecurityConfig {
 
+    /**
+     * Reglas de acceso, sin sesiones en el servidor.
+     *
+     * @param http configurador de seguridad
+     * @return la cadena de filtros; responde 401 en JSON si el token falta o no es válido
+     * @throws Exception si la configuración no es válida
+     */
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         // Respuesta { success: false, message } cuando falta el token o no es válido
@@ -65,7 +73,12 @@ public class SecurityConfig {
         response.getWriter().write("{\"success\":false,\"message\":\"" + message + "\"}");
     }
 
-    // Permite que React llame a la API
+    /**
+     * Permite que el frontend llame a la API desde su origen.
+     *
+     * @param origin origen permitido ({@code app.cors.allowed-origin})
+     * @return la configuración CORS
+     */
     @Bean
     public CorsConfigurationSource corsConfigurationSource(@Value("${app.cors.allowed-origin}") String origin) {
         CorsConfiguration config = new CorsConfiguration();
@@ -79,6 +92,11 @@ public class SecurityConfig {
     }
 
 
+    /**
+     * Cifrado de contraseñas.
+     *
+     * @return cifrador BCrypt con costo 12
+     */
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder(12);
@@ -86,18 +104,36 @@ public class SecurityConfig {
 
     // JWT 
 
+    /**
+     * Clave de los tokens.
+     *
+     * @param secret clave de {@code app.jwt.secret}
+     * @return clave HMAC-SHA256 para firmar y validar tokens
+     */
     @Bean
     public SecretKey jwtKey(@Value("${app.jwt.secret}") String secret) {
         return new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256");
     }
 
+    /**
+     * Emisor de tokens.
+     *
+     * @param jwtKey clave de firma
+     * @return generador de tokens, usado al iniciar sesión
+     */
     @Bean
-    public JwtEncoder jwtEncoder(SecretKey jwtKey) {   // crea tokens (login)
+    public JwtEncoder jwtEncoder(SecretKey jwtKey) {
         return new NimbusJwtEncoder(new ImmutableSecret<>(jwtKey));
     }
 
+    /**
+     * Validador de tokens.
+     *
+     * @param jwtKey clave de firma
+     * @return validador de los tokens de cada petición protegida
+     */
     @Bean
-    public JwtDecoder jwtDecoder(SecretKey jwtKey) {   // valida tokens (cada petición protegida)
+    public JwtDecoder jwtDecoder(SecretKey jwtKey) {
         return NimbusJwtDecoder.withSecretKey(jwtKey).macAlgorithm(MacAlgorithm.HS256).build();
     }
 }
