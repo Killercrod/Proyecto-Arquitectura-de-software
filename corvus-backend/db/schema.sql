@@ -21,7 +21,7 @@ CREATE TABLE administrators (
 
 -- Entidad: Category
 CREATE TABLE categories (
-  id   INT          NOT NULL AUTO_INCREMENT,
+  id   BIGINT          NOT NULL AUTO_INCREMENT,
   name VARCHAR(100) NOT NULL,
   PRIMARY KEY (id),
   UNIQUE KEY uk_categories_name (name)
