@@ -23,7 +23,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/products")
+@RequestMapping("/api/v1/products")
 public class ProductController {
 
     private final ProductService productService;
@@ -32,7 +32,7 @@ public class ProductController {
         this.productService = productService;
     }
 
-    // GET ejemplo: /api/products?page=1&limit=12&categoryId=2&search=luffy
+    // GET ejemplo: /api/v1/products?page=1&limit=12&categoryId=2&search=luffy
     @GetMapping
     public ApiResponse<List<ProductDtoResponse>> findAll(
             @RequestParam(defaultValue = "1") int page,
