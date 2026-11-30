@@ -20,8 +20,8 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * API de categorías, bajo {@code /api/v1/categories}. Solo traduce entre HTTP y
  * {@link CategoryService}.
- * <p>A diferencia del resto de la API, listar, obtener y crear devuelven el JSON de la
- * categoría directamente, sin envolverlo en {@link ApiResponse}.
+ * <p>Como el resto de la API, todas las respuestas van envueltas en {@link ApiResponse}
+ * ({@code {success, message, data}}).
  */
 @RestController
 @RequestMapping("/api/v1/categories")
@@ -41,23 +41,23 @@ public class CategoryController {
     /**
      * {@code GET /api/v1/categories}: lista las categorías en orden alfabético. Ruta pública: no requiere token.
      *
-     * @return 200 con un arreglo JSON (sin envoltorio)
+     * @return 200 con {@code {success, data}}; {@code data} es el arreglo de categorías
      */
     @GetMapping
-    public List<CategoryDtoResponse> findAll() {
-        return categoryService.findAll();
+    public ApiResponse<List<CategoryDtoResponse>> findAll() {
+        return ApiResponse.ok(categoryService.findAll());
     }
 
     /**
      * {@code GET /api/v1/categories/{id}}: una categoría. Ruta pública: no requiere token.
      *
      * @param id identificador de la categoría
-     * @return 200 con la categoría (sin envoltorio). Errores: 400 si el id no es un
+     * @return 200 con {@code {success, data}}. Errores: 400 si el id no es un
      *         número, 404 si no existe
      */
     @GetMapping("/{id}")
-    public CategoryDtoResponse findById(@PathVariable Integer id) {
-        return categoryService.findById(id);
+    public ApiResponse<CategoryDtoResponse> findById(@PathVariable Integer id) {
+        return ApiResponse.ok(categoryService.findById(id));
     }
 
     /**
@@ -65,13 +65,13 @@ public class CategoryController {
      * Requiere token ({@code Authorization: Bearer <token>}); sin él responde 401.
      *
      * @param request cuerpo JSON {@code {"name": "..."}}
-     * @return 201 con la categoría creada (sin envoltorio). Errores: 400 si el nombre no
+     * @return 201 con {@code {success, message, data}}. Errores: 400 si el nombre no
      *         es válido, 409 si ya existe
      */
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public CategoryDtoResponse create(@Valid @RequestBody CategoryDtoRequest request) {
-        return categoryService.create(request);
+    public ApiResponse<CategoryDtoResponse> create(@Valid @RequestBody CategoryDtoRequest request) {
+        return ApiResponse.ok("Categoría creada correctamente", categoryService.create(request));
     }
 
     /**
@@ -85,21 +85,21 @@ public class CategoryController {
      */
     @RequestMapping(value = "/{id}", method = {RequestMethod.PUT, RequestMethod.PATCH})
     public ApiResponse<CategoryDtoResponse> update(@PathVariable Integer id,
-                                                @Valid @RequestBody CategoryDtoRequest request) {
+                                                   @Valid @RequestBody CategoryDtoRequest request) {
         return ApiResponse.ok("Categoría actualizada correctamente", categoryService.update(id, request));
     }
 
     /**
      * {@code DELETE /api/v1/categories/{id}}: borra una categoría sin productos.
      * Requiere token ({@code Authorization: Bearer <token>}); sin él responde 401.
-     * Responde 204 sin cuerpo. Errores: 404 si no existe, 409 si tiene productos
-     * (activos o dados de baja).
      *
      * @param id identificador de la categoría
+     * @return 200 con {@code {success, message}}. Errores: 404 si no existe, 409 si tiene
+     *         productos (activos o dados de baja)
      */
     @DeleteMapping("/{id}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(@PathVariable Integer id) {
+    public ApiResponse<Void> delete(@PathVariable Integer id) {
         categoryService.delete(id);
+        return ApiResponse.message("Categoría eliminada correctamente");
     }
-} 
+}
