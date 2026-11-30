@@ -37,7 +37,7 @@ CREATE TABLE products (
   price       DECIMAL(10,2) NOT NULL,
   stock       INT           NOT NULL,
   is_active   BOOLEAN       NOT NULL DEFAULT TRUE,
-  category_id INT           NOT NULL,
+  category_id BIGINT           NOT NULL,
   created_at  DATETIME(6)   NOT NULL,
   updated_at  DATETIME(6)   NULL,
   PRIMARY KEY (id),
