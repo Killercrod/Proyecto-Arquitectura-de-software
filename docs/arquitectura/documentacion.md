@@ -14,7 +14,7 @@ La tabla principal es `products` y cumple el requisito del README de tener al me
 
 | Requisito | Columna |
 |---|---|
-| Identificador único | `id INT AUTO_INCREMENT` |
+| Identificador único | `id BIGINT AUTO_INCREMENT` |
 | Texto | `name VARCHAR(150)`, `description TEXT` |
 | Numérico | `price DECIMAL(10,2)`, `stock INT` |
 
