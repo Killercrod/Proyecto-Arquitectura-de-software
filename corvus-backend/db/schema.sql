@@ -60,7 +60,7 @@ CREATE TABLE product_images (
 
 -- Entidad: Event
 CREATE TABLE events (
-  id         INT          NOT NULL AUTO_INCREMENT,
+  id         BIGINT          NOT NULL AUTO_INCREMENT,
   title      VARCHAR(150) NOT NULL,
   place      VARCHAR(200) NOT NULL,
   event_date DATE         NOT NULL,
