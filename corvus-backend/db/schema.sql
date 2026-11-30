@@ -50,7 +50,7 @@ CREATE TABLE products (
 -- Entidad: ProductImage. Se borran junto con su producto (cascade + orphanRemoval en JPA).
 CREATE TABLE product_images (
   id         INT          NOT NULL AUTO_INCREMENT,
-  product_id INT          NOT NULL,
+  product_id BIGINT          NOT NULL,
   position   TINYINT UNSIGNED NOT NULL,
   image_url  VARCHAR(500) NOT NULL,
   PRIMARY KEY (id),
