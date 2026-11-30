@@ -120,7 +120,7 @@ El controlador JDBC es `mysql-connector-j`, declarado en `pom.xml`.
 cd corvus-backend
 DB_PASSWORD='<valor de spring.datasource.password>' docker compose up -d
 sh mvnw spring-boot:run
-curl http://localhost:8080/api/v1/categories
-curl -X POST http://localhost:8080/api/v1/admins/login -H 'Content-Type: application/json' \
+curl http://localhost:3000/api/v1/categories
+curl -X POST http://localhost:3000/api/v1/admins/login -H 'Content-Type: application/json' \
      -d '{"email":"admin@corvus.com","password":"Corvus2026!"}'
 ```
