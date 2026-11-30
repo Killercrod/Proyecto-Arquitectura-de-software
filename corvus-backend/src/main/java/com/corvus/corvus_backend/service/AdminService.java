@@ -6,6 +6,7 @@ import com.corvus.corvus_backend.dto.LoginAdminDtoRequest;
 import com.corvus.corvus_backend.dto.LoginAdminDtoResponse;
 import com.corvus.corvus_backend.model.Admin;
 import com.corvus.corvus_backend.repository.AdminRepository;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
@@ -74,6 +75,12 @@ public class AdminService {
 
     @Transactional
     public AdminDtoResponse create(AdminDtoRequest request) {
+        // BCrypt limita bytes, no caracteres (@Size): "ñ" o las vocales con acento ocupan 2
+        if (request.password().getBytes(StandardCharsets.UTF_8).length > 72) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "La contraseña es demasiado larga");
+        }
+
         String email = normalize(request.email());
 
         if (adminRepository.existsByEmail(email)) {

@@ -28,7 +28,7 @@ La tabla principal es `products` y cumple el requisito del README de tener al me
 | F4 | Eliminar un registro | ✅ | Botón "Eliminar" en `ProductRow` → `handleDelete` pide confirmación con `window.confirm` → `DELETE /api/products/{id}` |
 | F5 | Casilla de verificación por registro | ❌ Pendiente | Issue #5 |
 | F6 | Borrar los registros seleccionados (botón arriba de la tabla) | ❌ Pendiente | Backend en el PR #23 (issue #3); frontend pendiente (issue #6) |
-| F7 | Manejo de excepciones | ✅ | `GlobalExceptionHandler` (10 tipos de excepción, ver §2.6) |
+| F7 | Manejo de excepciones | ✅ | `GlobalExceptionHandler` (ver §2.6) |
 
 Funcionalidades adicionales (puntos extra del README):
 
@@ -125,18 +125,27 @@ La aplicación se divide en dos procesos que se comunican por HTTP/JSON: un fron
 - **Descripción:** convierte cualquier excepción en una respuesta `{ success:false, message }` con el código HTTP correcto. Cubre el criterio "manejo de al menos una excepción en el componente" de la rúbrica.
 - **Interfaces de salida:**
 
-| Excepción | HTTP | Mensaje | Prueba ejecutada |
-|---|---|---|---|
-| `ResponseStatusException` | El que traiga | El de la excepción | `GET /api/products/999` → 404 "Producto no encontrado"; `?page=0` → 400 "Los filtros de búsqueda no son válidos" |
-| `BindException` (validación de DTO) | 400 | Mensajes de cada campo | — |
-| `MethodArgumentTypeMismatchException` | 400 | "Parámetro inválido: id" | `GET /api/products/abc` → 400 |
-| `HttpMessageNotReadableException` | 400 | "Cuerpo de la petición inválido" | — |
-| `DataIntegrityViolationException` | 409 | "...datos relacionados o repetidos" | — |
-| `MaxUploadSizeExceededException` | 413 | "Cada imagen puede pesar máximo 5 MB" | — |
-| `HttpMediaTypeNotSupportedException` | 415 | "Tipo de contenido no soportado" | — |
-| `NoResourceFoundException` | 404 | "Ruta no encontrada" | — |
-| `HttpRequestMethodNotSupportedException` | 405 | "Método no permitido" | — |
-| `Exception` (cualquier otra) | 500 | "Error interno del servidor" (el detalle solo va al log) | — |
+| Excepción | HTTP | Mensaje | Dónde se origina | Prueba ejecutada |
+|---|---|---|---|---|
+| `ResponseStatusException` (registro no encontrado) | 404 | "Producto no encontrado", "Categoría no encontrada", "Evento no encontrado", "Administrador no encontrado" | `ProductService`, `CategoryService`, `EventService`, `AdminService` | Producto, categoría, evento y administrador inexistentes → 404 (`/api/v1/products/99999`, `/categories/99999`, `/events/99999`, `/admins/me`) |
+| `ResponseStatusException` (reglas de negocio) | 400, 401, 409 | El de la regla (filtros, imágenes, horario, contraseña, nombre o correo repetido) | Los mismos servicios y `FileStorageService` | Página fuera de rango → 400; login con correo inexistente → 401; categoría repetida → 409; `GlobalExceptionHandlerTest` (contraseña de más de 72 bytes → 400) |
+| `ResponseStatusException` (fallo al guardar imagen) | 500 | "No se pudo guardar la imagen" (la causa va al log) | `FileStorageService.storeAll` | Alta de producto sin la carpeta de imágenes → 500 |
+| `CannotCreateTransactionException`, `DataAccessResourceFailureException` | 500 | "No se pudo conectar con la base de datos. Intenta más tarde" | Cualquier acceso a MySQL | MySQL detenido: productos, categorías, eventos y login → 500 en unos 5 s |
+| `BindException` (validación de DTO) | 400 | Mensajes de cada campo | `@Valid` en los controladores | `ProductControllerTest` (campos inválidos, lista de ids vacía); categoría con nombre vacío o de 101 caracteres → 400 |
+| `MethodArgumentTypeMismatchException` | 400 | "Parámetro inválido: id" | Parámetros de ruta y de consulta | `GET /api/v1/products/abc` → 400 |
+| `HttpMessageNotReadableException` | 400 | "Cuerpo de la petición inválido" | Lectura del JSON | `POST /api/v1/categories` con JSON incompleto → 400 |
+| `MultipartException` | 400 | "El formulario enviado no es válido" | Lectura del formulario con imágenes | Multipart sin `boundary` o truncado → 400 |
+| `DataIntegrityViolationException` | 409 | "...datos relacionados o repetidos" | Restricciones de MySQL | 8 altas simultáneas de la misma categoría: las que MySQL rechazó por duplicado → 409 |
+| `MaxUploadSizeExceededException` | 413 | "Cada imagen puede pesar máximo 5 MB" | Límites de `application.properties` | Producto con una imagen de 6 MB → 413 |
+| `HttpMediaTypeNotSupportedException` | 415 | "Tipo de contenido no soportado" | Spring MVC | `POST /api/v1/categories` con `Content-Type: text/plain` → 415 |
+| `NoResourceFoundException` | 404 | "Ruta no encontrada" | Spring MVC | `GET /uploads/products/no-existe.jpg` → 404 |
+| `HttpRequestMethodNotSupportedException` | 405 | "Método no permitido" | Spring MVC | `PUT /api/v1/products/1` → 405 |
+| Otras de Spring con código propio (`ErrorResponse`) | El que traiga | "La petición no es válida" | Spring MVC | `Accept: application/xml` → 406 |
+| `Exception` (cualquier otra) | 500 | "Error interno del servidor" (el detalle solo va al log) | Cualquier capa | `GET /api/v1/admins/me` con un token firmado cuyo `sub` no es un número → 500 |
+
+Fuera del manejador: una petición sin token o con token inválido recibe 401 "Sesión no válida o expirada. Inicia sesión nuevamente" desde `SecurityConfig`, porque el filtro de seguridad actúa antes de llegar a los controladores. Probado con `DELETE /api/v1/products/1` sin token → 401.
+
+Si MySQL no responde, la espera máxima por una conexión es de 5 s (`spring.datasource.hikari.connection-timeout`).
 
 - **Artefactos:** `exception/GlobalExceptionHandler.java`.
 - **Por qué centralizarlo:** sin él, cada controlador tendría que repetir sus `try/catch`, y un error no previsto devolvería al cliente la traza de Java, que expone detalles internos.
