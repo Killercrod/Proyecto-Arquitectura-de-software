@@ -1,4 +1,7 @@
 
+// --------------------------------
+// seccion de titulo
+// -------------------------------
 .hero-section {
   position: relative;
   isolation: isolate;
@@ -47,8 +50,12 @@
 
 }
 
+
+// --------------------------------
+// icono y animacion
+// -------------------------------
 .hero-section {
-  //PLANETA Y SISTEMA ORBITAL
+  // ESCENA DEL CUERVO
 
   &--visual {
     position: relative;
@@ -56,193 +63,303 @@
     place-items: center;
     min-width: 0;
     min-height: 480px;
-    overflow: visible;
+    overflow: hidden;
   }
 
-  // Resplandor detrás del planeta
+  // Resplandor
 
   &--glow {
     position: absolute;
-    width: clamp(260px, 34vw, 440px);
+    width: clamp(250px, 34vw, 400px);
     aspect-ratio: 1;
     border-radius: 50%;
 
     background: radial-gradient(
       circle,
-      rgba(var(--global-primaryColor-rgb), 0.32),
-      rgba(var(--global-primaryColor-rgb), 0.12) 40%,
+      rgba(var(--global-primaryColor-rgb), 0.25),
+      rgba(var(--global-primaryColor-rgb), 0.08) 45%,
       transparent 70%
     );
 
-    filter: blur(22px);
-    animation: hero-glow 5s ease-in-out infinite alternate;
+    filter: blur(25px);
+    animation: crow-glow 5s ease-in-out infinite alternate;
   }
 
-  //planeta
+  // Escenario
 
-  &--planet {
+  &--scene {
     position: relative;
-    z-index: 2;
-
-    width: clamp(180px, 24vw, 325px);
-    aspect-ratio: 1;
-    border-radius: 50%;
-
-    background: radial-gradient(
-      circle at 33% 24%,
-      #f9e6ff 0%,
-      #e5bafa 19%,
-      #c38ce5 43%,
-      #9560bd 70%,
-      #48265e 100%
-    );
-
-    box-shadow:
-      inset -22px -20px 45px rgba(27, 10, 37, 0.4),
-      inset 10px 8px 30px rgba(255, 255, 255, 0.16),
-      0 0 55px rgba(var(--global-primaryColor-rgb), 0.3);
-
-    animation: hero-planet-float 5s ease-in-out infinite;
+    width: 340px;
+    height: 350px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
   }
 
-  //cráteres
+  // CUERVO
 
-  &--crater {
-    position: absolute;
-    top: 26%;
-    left: 27%;
-
-    width: 14%;
-    height: 8%;
-    border-radius: 50%;
-
-    background: rgba(91, 49, 120, 0.35);
-
-    box-shadow:
-      inset 3px 3px 7px rgba(44, 25, 64, 0.4),
-      2px 2px 8px rgba(255, 255, 255, 0.08);
-
-    transform: rotate(-20deg);
-  }
-
-  &--crater_two {
-    top: 69%;
-    left: 62%;
-    width: 10%;
-    height: 6%;
-    opacity: 0.55;
-    transform: rotate(25deg);
-  }
-
-  &--crater_three {
-    top: 79%;
-    left: 35%;
-    width: 9%;
-    height: 5%;
-    opacity: 0.45;
-    transform: rotate(-12deg);
-  }
-
-  //anillo
-
-  &--ring {
+  &--crow {
     position: absolute;
     z-index: 3;
+    right: 12%;
+    bottom: 13%;
 
-    top: 50%;
-    left: 50%;
+    width: 205px;
+    height: 260px;
 
-    width: clamp(270px, 38vw, 500px);
-    height: clamp(55px, 8vw, 100px);
-
-    border: 9px solid rgba(232, 204, 250, 0.95);
-    border-right-color: rgba(171, 126, 217, 0.8);
-    border-bottom-color: rgba(115, 69, 150, 0.9);
-
-    border-radius: 50%;
-
-    box-shadow: 0 0 15px rgba(219, 176, 250, 0.12);
-
-    transform: translate(-50%, -50%) rotate(-15deg);
-
-    animation: hero-ring-rotate 12s linear infinite;
+    animation: crow-idle 4s ease-in-out infinite;
   }
 
-  // Órbitas de las lunas
+  // Cuerpo
 
-  &--orbit {
+  &--crow-body {
     position: absolute;
-    z-index: 1;
+    bottom: 0;
+    right: 0;
 
-    top: 50%;
-    left: 50%;
+    width: 170px;
+    height: 220px;
 
-    border: 1px solid rgba(203, 160, 231, 0.12);
-    border-radius: 50%;
+    background: #17121d;
 
-    transform: translate(-50%, -50%);
-    animation: hero-moon-orbit 12s linear infinite;
-
-    &_one {
-      width: clamp(310px, 42vw, 540px);
-      aspect-ratio: 1;
-      animation-duration: 18s;
-    }
-
-    &_two {
-      width: clamp(350px, 46vw, 600px);
-      aspect-ratio: 1;
-      animation-duration: 26s;
-      animation-direction: reverse;
-    }
-
-    &_three {
-      width: clamp(390px, 51vw, 660px);
-      aspect-ratio: 1;
-      animation-duration: 34s;
-    }
+    clip-path: polygon(
+      30% 0,
+      55% 2%,
+      68% 15%,
+      76% 32%,
+      88% 54%,
+      100% 78%,
+      64% 78%,
+      65% 94%,
+      43% 100%,
+      42% 90%,
+      18% 88%,
+      24% 72%,
+      12% 70%,
+      20% 48%,
+      22% 28%
+    );
   }
 
-  //lunas
+  // Ala
 
-  &--moon {
+  &--crow-wing {
     position: absolute;
+    top: 36%;
+    left: 22%;
 
-    top: 0;
-    left: 50%;
+    width: 95px;
+    height: 110px;
 
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
+    background: #292130;
 
-    background: #d9a5f4;
+    clip-path: polygon(
+      15% 0,
+      90% 25%,
+      100% 65%,
+      65% 100%,
+      45% 72%,
+      0 40%
+    );
 
-    box-shadow:
-      0 0 8px rgba(215, 159, 245, 0.8),
-      0 0 18px rgba(215, 159, 245, 0.4);
-
-    transform: translate(-50%, -50%);
+    transform-origin: 25% 15%;
+    animation: crow-wing 3s ease-in-out infinite;
   }
 
-  .hero-section--orbit_two .hero-section--moon {
-    width: 6px;
-    height: 6px;
-    background: #f0d8ff;
-  }
+  // Cabeza y pico
 
-  .hero-section--orbit_three .hero-section--moon {
-    width: 11px;
-    height: 11px;
-    background: transparent;
-    border: 2px solid #d9a5f4;
-  }
-
-  // Etiqueta ÓRBITA 24/7
-
-  &--orbit-label {
+  &--crow-head {
     position: absolute;
     z-index: 4;
 
+    top: 0;
+    left: 4px;
+
+    width: 115px;
+    height: 100px;
+
+    background: black;
+
+    clip-path: polygon(
+      0 32%,
+      30% 12%,
+      65% 5%,
+      82% 18%,
+      100% 50%,
+      72% 46%,
+      65% 76%,
+      40% 100%,
+      25% 66%,
+      0 62%
+    );
+
+    transform-origin: 80% 90%;
+    animation: crow-peck 4s ease-in-out infinite;
+  }
+
+  // Ojo
+
+  &--crow-eye {
+    position: absolute;
+    top: 25%;
+    left: 65%;
+
+    width: 9px;
+    height: 9px;
+
+    border-radius: 50%;
+    background: #e8c9ff;
+
+    box-shadow: 0 0 8px rgba(232, 201, 255, 0.8);
+  }
+
+  // Pico
+
+  &--crow-beak {
+    position: absolute;
+    top: 43%;
+    left: 0;
+
+    width: 35px;
+    height: 13px;
+
+    background: #17121d;
+
+    clip-path: polygon(0 0, 100% 0, 0 100%);
+  }
+
+  // Patas
+
+  &--crow-leg {
+    position: absolute;
+    z-index: 4;
+    bottom: 0;
+    right: 35%;
+
+    width: 5px;
+    height: 24px;
+
+    background: black;
+    transform: rotate(5deg);
+
+    &::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: -7px;
+
+      width: 17px;
+      height: 4px;
+
+      background: black;
+      border-radius: 50%;
+    }
+
+    &.leg-two {
+      right: 19%;
+      transform: rotate(-5deg);
+    }
+  }
+
+  // CARTA
+
+  &--letter {
+    position: absolute;
+    z-index: 2;
+
+    top: 24%;
+    left: 1%;
+
+    width: 82px;
+    height: 112px;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+
+    background: #f2e3d0;
+    border: 2px solid #d9c4a7;
+    border-radius: 3px;
+
+    box-shadow:
+      0 8px 25px rgba(0, 0, 0, 0.25),
+      inset 0 0 15px rgba(133, 95, 58, 0.1);
+
+    transform: rotate(-12deg);
+    transform-origin: 100% 50%;
+
+    animation: letter-tug 4s ease-in-out infinite;
+  }
+
+  &--letter-symbol {
+    color: #9560bd;
+    font-size: 24px;
+  }
+
+  &--letter-line {
+    width: 55%;
+    height: 2px;
+    background: #bda58b;
+
+    &.short {
+      width: 35%;
+    }
+  }
+
+  &--letter-seal {
+    position: absolute;
+    bottom: 8px;
+    right: 8px;
+
+    display: grid;
+    place-items: center;
+
+    width: 19px;
+    height: 19px;
+
+    border-radius: 50%;
+    background: #9560bd;
+    color: #fff;
+    font-family: serif;
+    font-size: 11px;
+  }
+
+  // Partículas
+
+  &--particle {
+    position: absolute;
+    z-index: 1;
+
+    color: #d9a5f4;
+    font-size: 20px;
+
+    animation: particle-float 3s ease-in-out infinite alternate;
+
+    &.particle-one {
+      top: 12%;
+      right: 25%;
+    }
+
+    &.particle-two {
+      bottom: 25%;
+      left: 15%;
+      animation-delay: 0.8s;
+    }
+
+    &.particle-three {
+      top: 48%;
+      right: 4%;
+      animation-delay: 1.4s;
+    }
+  }
+
+  // Etiquetas
+
+  &--orbit-label {
+    position: absolute;
+    z-index: 5;
     top: 12%;
     right: 2%;
 
@@ -275,12 +392,9 @@
     box-shadow: 0 0 10px #c68be9;
   }
 
-  // Etiqueta del universo
-
   &--universe-label {
     position: absolute;
-    z-index: 4;
-
+    z-index: 5;
     bottom: 13%;
     left: 2%;
 
@@ -298,97 +412,87 @@
     letter-spacing: 1px;
   }
 
-  // Estrellas
-
-  &--star {
-    position: absolute;
-    z-index: 4;
-
-    width: 5px;
-    height: 5px;
-
-    border-radius: 50%;
-    background: #e9c7ff;
-
-    box-shadow: 0 0 10px rgba(231, 188, 255, 0.7);
-
-    animation: hero-twinkle 3s ease-in-out infinite alternate;
-
-    &_one {
-      top: 19%;
-      left: 12%;
-    }
-
-    &_two {
-      top: 8%;
-      right: 12%;
-      width: 3px;
-      height: 3px;
-      animation-delay: 0.8s;
-    }
-
-    &_three {
-      bottom: 12%;
-      left: 22%;
-      width: 4px;
-      height: 4px;
-      animation-delay: 1.4s;
-    }
-
-    &_four {
-      top: 72%;
-      right: 10%;
-      width: 3px;
-      height: 3px;
-      animation-delay: 0.5s;
-    }
-  }
-
   // ANIMACIONES
 
-  @keyframes hero-planet-float {
+  @keyframes crow-idle {
     0%, 100% {
-      transform: translateY(-12px);
+      transform: translateY(0);
     }
 
     50% {
-      transform: translateY(12px);
+      transform: translateY(-5px);
     }
   }
 
-    @keyframes hero-ring-rotate {
-      from {
-        transform: translate(-50%, -50%) rotate(-15deg);
-      }
-
-      to {
-        transform: translate(-50%, -50%) rotate(345deg);
-      }
+  @keyframes crow-peck {
+    0%, 30%, 100% {
+      transform: rotate(0deg);
     }
 
-  @keyframes hero-moon-orbit {
+    38% {
+      transform: rotate(12deg);
+    }
+
+    45% {
+      transform: rotate(-5deg);
+    }
+
+    52% {
+      transform: rotate(3deg);
+    }
+
+    60% {
+      transform: rotate(0deg);
+    }
+  }
+
+  @keyframes crow-wing {
+    0%, 35%, 100% {
+      transform: rotate(0deg);
+    }
+
+    45%, 55% {
+      transform: rotate(-7deg);
+    }
+  }
+
+  @keyframes letter-tug {
+    0%, 30%, 100% {
+      transform: rotate(-12deg) translate(0, 0);
+    }
+
+    38% {
+      transform: rotate(-5deg) translate(8px, -5px);
+    }
+
+    45% {
+      transform: rotate(-19deg) translate(-3px, 3px);
+    }
+
+    52% {
+      transform: rotate(-7deg) translate(5px, -2px);
+    }
+
+    60% {
+      transform: rotate(-12deg) translate(0, 0);
+    }
+  }
+
+  @keyframes particle-float {
     from {
-      transform: translate(-50%, -50%) rotate(0deg);
+      opacity: 0.3;
+      transform: translateY(5px) scale(0.8);
     }
 
     to {
-      transform: translate(-50%, -50%) rotate(360deg);
+      opacity: 1;
+      transform: translateY(-8px) scale(1.2);
     }
   }
 
-  @keyframes hero-label-float {
-    0%, 100% {
-      transform: translateX(0);
-    }
-
-    50% {
-      transform: translateX(-12px);
-    }
-  }
-
-  @keyframes hero-glow {
+  @keyframes crow-glow {
     from {
-      opacity: 0.7;
+      opacity: 0.6;
       transform: scale(0.95);
     }
 
@@ -398,132 +502,63 @@
     }
   }
 
-  @keyframes hero-twinkle {
-    from {
-      opacity: 0.35;
-      transform: scale(0.8);
+  @keyframes hero-label-float {
+    0%, 100% {
+      transform: translateX(0);
     }
 
-    to {
-      opacity: 1;
-      transform: scale(1.3);
+    50% {
+      transform: translateX(-8px);
     }
   }
-
 }
+
+// RESPONSIVE
 
 @media (max-width: 768px) {
   .hero-section {
     grid-template-columns: 1fr;
     padding: 40px 7% 20px;
 
-    &--content {
-      width: 100%;
-    }
-
     &--visual {
-      min-height: 350px;
-      height: 350px;
-      margin-top: 5px;
+      min-height: 330px;
+      height: 330px;
     }
 
-    &--planet {
-      width: 165px;
+    &--scene {
+      transform: scale(0.85);
     }
 
-    &--ring {
-      width: 265px;
-      height: 55px;
-      border-width: 7px;
+    &--crow {
+      right: 8%;
     }
 
-    &--orbit_one {
-      width: 300px;
-    }
-
-    &--orbit_two {
-      width: 330px;
-    }
-
-    &--orbit_three {
-      width: 355px;
+    &--letter {
+      left: 0;
     }
 
     &--orbit-label {
-      top: 5%;
+      top: 2%;
       right: 0;
     }
 
     &--universe-label {
-      bottom: 5%;
+      bottom: 2%;
       left: 0;
     }
-
-    &--emphasis {
-      font-size: clamp(28px, 7vw, 38px);
-    }
-
-    .hero-identity-text {
-      max-width: 420px;
-      font-size: 11px;
-    }
   }
 }
 
-//  preferencias de movimiento
+// ACCESIBILIDAD
 
 @media (prefers-reduced-motion: reduce) {
-  .hero-section--planet,
-  .hero-section--ring,
-  .hero-section--orbit,
-  .hero-section--orbit-label,
   .hero-section--glow,
-  .hero-section--star {
+  .hero-section--crow,
+  .hero-section--crow-head,
+  .hero-section--crow-wing,
+  .hero-section--letter,
+  .hero-section--particle,
+  .hero-section--orbit-label {
     animation: none !important;
-  }
-}
-
-
-  
-
-// Responsive
-
-@media (max-width: 768px) {
-  .hero-section {
-    grid-template-columns: 1fr;
-    padding: 40px 7% 20px;
-
-    &--content {
-      width: 100%;
-    }
-
-    &--visual {
-      height: 220px;
-      margin-top: 5px;
-    }
-
-    &--planet {
-      width: 135px;
-    }
-
-    &--ring {
-      width: 220px;
-      height: 42px;
-    }
-
-    &--emphasis {
-      font-size: clamp(28px, 7vw, 38px);
-    }
-
-    .hero-identity-text {
-      max-width: 420px;
-      font-size: 11px;
-    }
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .hero-section--star {
-    animation: none;
   }
 }

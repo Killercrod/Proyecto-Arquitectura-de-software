@@ -5,7 +5,7 @@ import './BrandLogo.scss';
  type BrandLogoProps = {
 	// types...
 	webName?: string;
-	initials: string;
+	initials: string | React.ReactNode;
 }
 
 const BrandLogo = ({webName, initials}: BrandLogoProps) => {

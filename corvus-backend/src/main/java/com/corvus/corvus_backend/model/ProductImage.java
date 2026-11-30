@@ -18,21 +18,22 @@ import jakarta.persistence.Table;
 public class ProductImage {
     @Id
     @GeneratedValue (strategy = GenerationType.IDENTITY)
-    private Long id;
+    private Integer id;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn (name="product_id", nullable=false)
     private Product product;
 
-    @Column(name="position", nullable = false)
-    private int position;
+    // cambio posterior
+    @Column(name="position", nullable = false,  columnDefinition = "TINYINT UNSIGNED")
+    private Short position;
 
     @Column(name="image_url", nullable = false, length = 500)
     private String imageUrl;
 
     // construtor
     protected ProductImage(){}
-    public ProductImage(Product product, int position, String imageUrl){
+    public ProductImage(Product product, Short position, String imageUrl){
         this.product = product;
         this.position = position;
         this.imageUrl = imageUrl;
@@ -45,8 +46,8 @@ public class ProductImage {
         this.product =producto;
     }
     // getters
-    public Long getId() { return id; }
+    public Integer getId() { return id; }
     public Product getProduct() { return product; }
-    public int getPosition() { return position; }
+    public Short getPosition() { return position; }
     public String getImageUrl() { return imageUrl; }
 }

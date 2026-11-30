@@ -34,7 +34,7 @@ public class EventController {
     }
 
     @GetMapping("/{id}")
-    public ApiResponse<EventDtoResponse> findById(@PathVariable Long id) {
+    public ApiResponse<EventDtoResponse> findById(@PathVariable Integer id) {
         return ApiResponse.ok(eventService.findById(id));
     }
 
@@ -53,7 +53,7 @@ public class EventController {
     // }
 
     @DeleteMapping("/{id}")
-    public ApiResponse<Void> delete(@PathVariable Long id) {
+    public ApiResponse<Void> delete(@PathVariable Integer id) {
         eventService.delete(id);
         return ApiResponse.message("Evento eliminado correctamente");
     }
