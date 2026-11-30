@@ -1,11 +1,12 @@
 @startuml secuencia-eliminar-seleccionados
-title Secuencia: eliminar seleccionados (DISEÑO - pendiente, issues #3, #5, #6)
+title Secuencia: eliminar seleccionados (backend en el PR #23; frontend pendiente, issues #5 y #6)
 actor Administrador
 participant "AdministrativeProducts" as UI
 participant "ConfirmDeleteModal" as CONF
 participant "ProductService.ts" as FS
 participant "ProductController" as C
 participant "ProductService" as S
+participant "ProductRepository" as R
 database MySQL
 
 Administrador -> UI : marca las casillas de varios productos
@@ -15,8 +16,12 @@ UI -> CONF : "¿Eliminar N productos?"
 CONF -> FS : deleteProducts(ids)
 FS -> C : DELETE /api/products  { ids: [...] }
 C -> S : deactivateAll(ids)
-note right of S : una sola transacción:\nsi un id no existe, no se da de baja ninguno
-S -> MySQL : UPDATE products SET is_active = 0 WHERE id IN (...)
-C --> FS : 200 { success:true, message }
-FS --> UI : limpia la selección y recarga la lista
+note right of S : quita los ids repetidos;\nlos que no existen o ya estaban\ndados de baja se reportan, no detienen al resto
+S -> R : findAllByIdInAndActiveTrue(ids)
+R -> MySQL : SELECT ... WHERE id IN (...) AND is_active = 1
+S -> S : setActive(false) en cada producto encontrado
+R -> MySQL : UPDATE products SET is_active = 0 (al hacer commit)
+S --> C : ProductBulkDeleteDtoResponse(deleted, notFound)
+C --> FS : 200 { success:true, message,\n  data: { deleted: [...], notFound: [...] } }
+FS --> UI : limpia la selección, avisa los notFound\ny recarga la lista
 @enduml

@@ -27,7 +27,7 @@ La tabla principal es `products` y cumple el requisito del README de tener al me
 | F3 | Editar los valores de un registro | ✅ | Botón "Editar" en `ProductRow` → `PATCH /api/products/{id}` |
 | F4 | Eliminar un registro | ✅ | Botón "Eliminar" en `ProductRow` → `handleDelete` pide confirmación con `window.confirm` → `DELETE /api/products/{id}` |
 | F5 | Casilla de verificación por registro | ❌ Pendiente | Issue #5 |
-| F6 | Borrar los registros seleccionados (botón arriba de la tabla) | ❌ Pendiente | Issues #3 y #6 |
+| F6 | Borrar los registros seleccionados (botón arriba de la tabla) | ❌ Pendiente | Backend en el PR #23 (issue #3); frontend pendiente (issue #6) |
 | F7 | Manejo de excepciones | ✅ | `GlobalExceptionHandler` (10 tipos de excepción, ver §2.6) |
 
 Funcionalidades adicionales (puntos extra del README):
@@ -44,7 +44,7 @@ Funcionalidades adicionales (puntos extra del README):
 
 ## 2. Descripción de componentes
 
-Diagrama: `diagramas/componentes.puml`.
+Diagrama: `diagramas/componentes.puml`. Usa la notación UML de interfaces: el componente que ofrece una interfaz se une a su círculo (*provided*, lollipop) y el que la usa se une con un semicírculo (*required*, socket).
 
 ### Decisión de arquitectura: cliente-servidor con un backend en capas
 
@@ -68,6 +68,7 @@ La aplicación se divide en dos procesos que se comunican por HTTP/JSON: un fron
   3. *Confirmación de borrado:* diálogo `window.confirm` del navegador.
 - **Interfaces de entrada (lo que consume):**
   1. `IProductosREST`: `GET`, `POST`, `PATCH` y `DELETE` sobre `/api/products`.
+- **Interfaz interna:** la vista usa los clientes HTTP a través de `IServiciosProductos`, las funciones de `ProductService.ts` (`getProducts`, `getProductById`, `createProduct`, `updateProduct`, `deleteProduct`).
 - **Artefactos:** `corvus-frontend/package.json` (React 19, axios, react-hook-form, zod, react-router-dom), `src/services/ProductService.ts`, `src/services/AxiosService.ts` (URL base e interceptor que agrega el token), `src/schemas/productSchema.ts`.
 
 ### 2.2 Seguridad (SecurityConfig)
@@ -92,7 +93,7 @@ La aplicación se divide en dos procesos que se comunican por HTTP/JSON: un fron
 |---|---|---|
 | listar | `GET /api/products?page&limit&categoryId&search` | Lista paginada de productos activos |
 | obtener | `GET /api/products/{id}` | Un producto activo |
-| crear | `POST /api/products` (multipart) | Crea un producto con imágenes; responde 201 |
+| crear | `POST /api/products` (multipart) | Crea un producto con 0 a 4 imágenes (opcionales); responde 201 |
 | actualizar | `PATCH /api/products/{id}` (multipart) | Actualización parcial |
 | eliminar | `DELETE /api/products/{id}` | Baja lógica |
 
@@ -109,7 +110,7 @@ La aplicación se divide en dos procesos que se comunican por HTTP/JSON: un fron
 - **Interfaces de entrada:** `IRepositorioProductos`, `IAlmacenImagenes`.
 - **Artefactos:** `service/ProductService.java`.
 - **Por qué las operaciones son transaccionales (`@Transactional`):** crear un producto escribe en dos tablas (`products` y `product_images`), así que se guardan ambas o ninguna.
-- **Por qué `registerFileCleanup`:** las imágenes viven en disco, fuera de la transacción de MySQL. Si el `INSERT` falla, se borran las imágenes recién subidas; si la edición se confirma, se borran las imágenes reemplazadas. Así no quedan archivos huérfanos ni productos sin imagen.
+- **Por qué `registerFileCleanup`:** las imágenes viven en disco, fuera de la transacción de MySQL. Si el `INSERT` falla, se borran las imágenes recién subidas; si la edición se confirma, se borran las imágenes reemplazadas. Así no quedan archivos huérfanos ni productos que apunten a imágenes borradas.
 
 ### 2.5 Almacenamiento de imágenes (FileStorageService)
 
@@ -265,7 +266,7 @@ Diagrama: `diagramas/clases.puml`. Se describen las clases del módulo de produc
 
 | Clase | Uso | Por qué existe |
 |---|---|---|
-| ProductDtoRequest | Cuerpo de *crear*; todos los campos obligatorios | Las reglas de validación (`@NotBlank`, `@DecimalMin`, `@Digits`...) se declaran una sola vez |
+| ProductDtoRequest | Cuerpo de *crear*; obligatorios `categoryId`, `name`, `description`, `price` y `stock`; `images` es opcional (0 a 4) | Las reglas de validación (`@NotBlank`, `@DecimalMin`, `@Digits`...) se declaran una sola vez |
 | ProductUpdateDtoRequest | Cuerpo de *actualizar*; todos opcionales; `hasChanges()` | Permite la edición parcial |
 | ProductDtoResponse | Respuesta; incluye `categoryName` | No expone la entidad JPA (evita ciclos `Product ↔ ProductImage` y la carga perezosa fuera de la transacción) |
 | ApiResponse&lt;T> | Envoltorio de todas las respuestas | Formato único para éxito y error (ver §2.3) |
@@ -286,7 +287,7 @@ Diagrama: `diagramas/clases.puml`. Se describen las clases del módulo de produc
 | Crear producto | `diagramas/secuencia-crear.puml` | Se valida en tres niveles: zod en el navegador, Bean Validation en el DTO y reglas de negocio en el servicio. Las imágenes se guardan antes del `INSERT` y se borran si la transacción se revierte. |
 | Editar producto | `diagramas/secuencia-editar.puml` | Solo se envían y aplican los campos modificados. Si cambian las imágenes, las viejas se borran únicamente después del commit. |
 | Eliminar producto | `diagramas/secuencia-eliminar.puml` | Confirmación con `window.confirm` y baja lógica (`is_active = 0`); la fila se conserva. |
-| Eliminar seleccionados | `diagramas/secuencia-eliminar-seleccionados.puml` | **Diseño pendiente de implementar** (issues #3, #5, #6): varias bajas en una sola petición y una sola transacción. |
+| Eliminar seleccionados | `diagramas/secuencia-eliminar-seleccionados.puml` | Backend en el PR #23 (issue #3); frontend pendiente (issues #5 y #6). Varias bajas en una sola petición: da de baja los ids activos y responde cuáles se borraron (`deleted`) y cuáles no se encontraron (`notFound`). |
 
 ### Pruebas que respaldan los diagramas
 

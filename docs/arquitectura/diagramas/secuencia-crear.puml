@@ -8,6 +8,7 @@ participant "SecurityConfig" as SEC
 participant "ProductController" as C
 participant "ProductService" as S
 participant "FileStorageService" as FILES
+participant "CategoryRepository" as CR
 participant "ProductRepository" as R
 database MySQL
 
@@ -25,8 +26,9 @@ else datos válidos
     SEC -> C : create(@Valid ProductDtoRequest)
     note right of C : Bean Validation; si falla,\nGlobalExceptionHandler responde 400
     C -> S : create(request)
-    S -> S : validateImageCount (máx. 4)
-    S -> R : categoryRepository.findById
+    S -> S : validateImageCount (0 a 4; las imágenes son opcionales)
+    S -> CR : findById(categoryId)
+    CR -> MySQL : SELECT categories
     alt categoría no existe
       S --> C : ResponseStatusException(400)
     else categoría existe

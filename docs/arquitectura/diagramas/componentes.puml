@@ -3,33 +3,52 @@
 title Diagrama de componentes - Módulo de productos (Corvus Café)
 skinparam componentStyle uml2
 top to bottom direction
+' Notación UML: "provided" = la línea termina en el círculo de la interfaz (lollipop);
+' "required" = la línea termina en un semicírculo (socket) que se acopla a ese círculo.
 
 node "Navegador" {
   component "Frontend SPA (React 19 + Vite)" as FE {
     component "Vista de productos\n(AdministrativeProducts, ProductRow,\nProductModal, ProductForm)" as UI
+    () "IServiciosProductos" as ISP
     component "Clientes HTTP\n(ProductService.ts, AxiosService.ts)" as HTTP
   }
 }
+
+() "IProductosREST\nHTTP/JSON /api/products" as IREST
 
 node "Servidor de aplicación (Spring Boot 4.2, Java 21)" {
   component "Seguridad\n(SecurityConfig)" as SEC
   component "API de productos\n(ProductController)" as CTRL
   component "Manejo de errores\n(GlobalExceptionHandler)" as ERR
+  () "IGestionProductos" as IGP
   component "Lógica de productos\n(ProductService)" as SRV
-  component "Almacenamiento de imágenes\n(FileStorageService)" as FS
+  () "IRepositorioProductos" as IRP
+  () "IAlmacenImagenes" as IAI
   component "Acceso a datos\n(ProductRepository, CategoryRepository)" as REPO
+  component "Almacenamiento de imágenes\n(FileStorageService)" as FS
 }
 
 database "MySQL 8.4 (corvus_db)" as DB
 folder "uploads/products" as DISK
 
-UI -down-> HTTP : usa
-HTTP -down-> CTRL : IProductosREST\nHTTP/JSON /api/products
-SEC -right-> CTRL : filtra peticiones (JWT)
-ERR -left-> CTRL : traduce excepciones a\n{ success:false, message }
-CTRL -down-> SRV : IGestionProductos
-SRV -down-> REPO : IRepositorioProductos
-SRV -down-> FS : IAlmacenImagenes
+' required: componente -( interfaz (socket)   provided: interfaz -- componente (lollipop)
+UI -down-( ISP
+ISP -down- HTTP
+
+HTTP -down-( IREST
+IREST -down- CTRL
+
+CTRL -down-( IGP
+IGP -down- SRV
+
+SRV -down-( IRP
+IRP -down- REPO
+
+SRV -down-( IAI
+IAI -down- FS
+
+SEC .right.> CTRL : filtra peticiones (JWT)
+ERR .left.> CTRL : traduce excepciones a\n{ success:false, message }
 REPO -down-> DB : JDBC
 FS -down-> DISK : escribe / borra
 @enduml
