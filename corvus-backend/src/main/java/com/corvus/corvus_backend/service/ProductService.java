@@ -160,6 +160,8 @@ public class ProductService {
     // Vacía la lista (orphanRemoval borra las filas viejas) y agrega las nuevas: posición 1, 2, 3...
     private void replaceImages(Product product, List<String> urls) {
         product.getImages().clear();
+        // Hibernate inserta antes de borrar: sin este flush las nuevas chocan con uk_product_images_position
+        productRepository.flush();
         for (int i = 0; i < urls.size(); i++) {
             product.addProductImage(new ProductImage(product, (short) (i + 1), urls.get(i)));
         }
