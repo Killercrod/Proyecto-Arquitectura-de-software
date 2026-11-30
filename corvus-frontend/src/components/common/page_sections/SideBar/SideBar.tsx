@@ -20,7 +20,7 @@ const SideBar = ({ username, onLogout }: SideBarProps) => {
 	return (
 		<nav className='sidebar sidebar_layout'>
 			<div>
-				<BrandLogo webName='Soft Universe' initials='SUC' />
+				<BrandLogo webName='Corvus café TCG' initials='TCG' />
 				<ul className='sidebar-list'>
 					<SidebarItem 
 						itemName='Inicio' 

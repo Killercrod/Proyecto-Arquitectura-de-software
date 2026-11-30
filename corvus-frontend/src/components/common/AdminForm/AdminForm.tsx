@@ -81,7 +81,7 @@ const AdminForm = ({font_size_optional, mode, onSubmit, loading = false, errorMe
 			</button> */}
 
 			<div className='info-login'>
-				<BrandLogo initials='SUC'/>
+				<BrandLogo initials='TCG'/>
 				<GuideText guideText={content.guideText} />
 				<MainTittle tittle={content.title} className={font_size_optional} />
 				{content.description && (<p className='login-admin-text'>{content.description}</p>)}
