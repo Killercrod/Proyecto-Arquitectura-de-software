@@ -14,11 +14,11 @@ import org.springframework.stereotype.Repository;
  */
 
 @Repository
-public interface CategoryRepository extends JpaRepository<Category, Long> {
+public interface CategoryRepository extends JpaRepository<Category, Integer> {
 
     // 
     interface CategoryWithCount {
-        Long getId();
+        Integer getId();
         String getName();
         Long getProductCount();
     }
@@ -40,9 +40,9 @@ public interface CategoryRepository extends JpaRepository<Category, Long> {
             WHERE c.id = :id
             GROUP BY c.id, c.name
             """)
-    Optional<CategoryWithCount> findByIdWithProductCount(@Param("id") Long id);
+    Optional<CategoryWithCount> findByIdWithProductCount(@Param("id") Integer id);
 
     boolean existsByNameIgnoreCase(String name);
 
-    boolean existsByNameIgnoreCaseAndIdNot(String name, Long id);
+    boolean existsByNameIgnoreCaseAndIdNot(String name, Integer id);
 }

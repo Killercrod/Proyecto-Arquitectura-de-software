@@ -37,7 +37,7 @@ public class ProductController {
     public ApiResponse<List<ProductDtoResponse>> findAll(
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "12") int limit,
-            @RequestParam(required = false) Long categoryId,
+            @RequestParam(required = false) Integer categoryId,
             @RequestParam(defaultValue = "") String search) {
 
         Page<ProductDtoResponse> result = productService.findAll(page, limit, categoryId, search);
@@ -47,7 +47,7 @@ public class ProductController {
     }
 
     @GetMapping("/{id}")
-    public ApiResponse<ProductDtoResponse> findById(@PathVariable Long id) {
+    public ApiResponse<ProductDtoResponse> findById(@PathVariable Integer id) {
         return ApiResponse.ok(productService.findById(id));
     }
 
@@ -58,13 +58,13 @@ public class ProductController {
     }
 
     @PatchMapping(value = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ApiResponse<ProductDtoResponse> update(@PathVariable Long id,
+    public ApiResponse<ProductDtoResponse> update(@PathVariable Integer id,
                                                   @Valid @ModelAttribute ProductUpdateDtoRequest request) {
         return ApiResponse.ok("Producto actualizado correctamente", productService.update(id, request));
     }
 
     @DeleteMapping("/{id}")
-    public ApiResponse<Void> delete(@PathVariable Long id) {
+    public ApiResponse<Void> delete(@PathVariable Integer id) {
         productService.deactivate(id);
         return ApiResponse.message("Producto desactivado correctamente");
     }

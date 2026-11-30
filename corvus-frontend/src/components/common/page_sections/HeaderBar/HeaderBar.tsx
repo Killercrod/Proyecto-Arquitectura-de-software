@@ -18,8 +18,8 @@ const HeaderBar = ({}: HeaderBarProps) => {
 		<div className='header-bar header-bar_layout'>
 			<div className='header-bar-content'>
 				<BrandLogo
-					webName='Soft Universe Catalog'
-					initials='SUC'
+					webName='Corvus café'
+					initials='TCG'
 				/>
 				<ButtonApp
 					functionClick={()=>setState(true)}

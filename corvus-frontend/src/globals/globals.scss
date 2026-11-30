@@ -6,31 +6,44 @@
     --textFont_alternative: "Capriola", sans-serif;
 
     // colors
-    --global-primaryColor: #AB7ED9;
-    --global-SecondaryColor: #2C1940;
-    --global-tertiaryColor: #0A080D;
+    --global-primaryColor: #367667;
+    --global-SecondaryColor: #19352F;
+    --global-tertiaryColor: #0D1513;
+    // --global-SecondaryColor: #171F28; #C5C7C8
+    // --global-tertiaryColor: #171F28;
     --global-WhiteColor: #F7F7F7;
     --global-grayColor: #808080; //this color was assigned after the front-end for the users (not admins) was built
     // #9A6CBB
-    --global-modalBackground: #121014;
-    --global-inputform-modal-background: #1A181C;
+    --global-modalBackground: #101B19;
+    --global-inputform-modal-background: #192622;
 
-    --color-accent: #D4ACEA;
-    --color-accent-sidebar: #9A6CBB;
-    --color-accent-secondary: #2C1940;
-    --color-accent-btn: #FFF0FF;
-    --color-accent_alternative: #2C1F5D;
-    --color-accent-schedule: #808080;
+    --color-accent: #A3B8AD;
+    --color-accent-sidebar: #668F7E;
+    --color-accent-secondary: #244B40;
+    --color-accent-btn: #DCE9E1;
+    --color-accent_alternative: #365E53;
+    --color-accent-schedule: #8FA69A;
 
     // colors-rgb
-    --global-primaryColor-rgb: 171, 126, 217;
-    --global-SecondaryColor-rgb: 44, 25, 64;
-    --global-tertiaryColor-rgb: 10, 8, 13;
+    --global-primaryColor-rgb: 54, 118, 103;
+    --global-SecondaryColor-rgb: 25, 53, 47;
+    --global-tertiaryColor-rgb: 13, 21, 19;
+    // --global-primaryColor-rgb: 0, 44, 39;
+    // --global-SecondaryColor-rgb: 23, 31, 40;
+    // --global-tertiaryColor-rgb: 197, 199, 200;
 
-    --color-accent-rgb: 212, 172, 234;
-    --color-accent_alternative-rgb: 44, 31, 93;
-    --color-accent-schedule-rgb: 128, 128, 128;
-    --global-modalBackground-rgb: 18, 16, 20;
+    --color-accent-rgb: 163, 184, 173;
+    --color-accent_alternative-rgb: 54, 94, 83;
+    --color-accent-schedule-rgb: 143, 166, 154;
+    --global-modalBackground-rgb: 16, 27, 25;
+    // --global-primaryColor-rgb: 171, 126, 217;
+    // --global-SecondaryColor-rgb: 44, 25, 64;
+    // --global-tertiaryColor-rgb: 10, 8, 13;
+
+    // --color-accent-rgb: 212, 172, 234;
+    // --color-accent_alternative-rgb: 44, 31, 93;
+    // --color-accent-schedule-rgb: 128, 128, 128;
+    // --global-modalBackground-rgb: 18, 16, 20;
 
 
 }

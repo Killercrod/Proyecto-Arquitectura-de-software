@@ -5,8 +5,8 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 public record ProductDtoResponse (
-    Long id,
-    Long categoryId,
+    Integer id,
+    Integer categoryId,
     String categoryName,
     String name,
     String description,
