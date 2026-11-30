@@ -130,15 +130,17 @@ La aplicación se divide en dos procesos que se comunican por HTTP/JSON: un fron
 | Excepción | HTTP | Mensaje | Prueba ejecutada |
 |---|---|---|---|
 | `ResponseStatusException` | El que traiga | El de la excepción | `GET /api/v1/products/999` → 404 "Producto no encontrado"; `?page=0` → 400 "Los filtros de búsqueda no son válidos" |
-| `BindException` (validación de DTO) | 400 | Mensajes de cada campo | — |
-| `MethodArgumentTypeMismatchException` | 400 | "Parámetro inválido: id" | `GET /api/v1/products/abc` → 400 |
-| `HttpMessageNotReadableException` | 400 | "Cuerpo de la petición inválido" | — |
-| `DataIntegrityViolationException` | 409 | "...datos relacionados o repetidos" | — |
-| `MaxUploadSizeExceededException` | 413 | "Cada imagen puede pesar máximo 5 MB" | — |
-| `HttpMediaTypeNotSupportedException` | 415 | "Tipo de contenido no soportado" | — |
-| `NoResourceFoundException` | 404 | "Ruta no encontrada" | — |
-| `HttpRequestMethodNotSupportedException` | 405 | "Método no permitido" | — |
-| `Exception` (cualquier otra) | 500 | "Error interno del servidor" (el detalle solo va al log) | — |
+| `BindException` (validación de DTO) | 400 | Mensajes de cada campo | `POST /api/v1/products` con `name=" "` → 400 "El nombre es obligatorio"; con `stock=abc` → 400 "El campo 'stock' no es válido" |
+| `MethodArgumentTypeMismatchException` | 400 | "Parámetro inválido: id" | `GET /api/v1/products/abc` → 400 "Parámetro inválido: id" |
+| `HttpMessageNotReadableException` | 400 | "Cuerpo de la petición inválido" | `DELETE /api/v1/products` con el JSON incompleto `{"ids": [1,` → 400 |
+| `DataIntegrityViolationException` | 409 | "...datos relacionados o repetidos" | Las validaciones previas del servicio impiden provocarlo desde la API. Se observó al reemplazar dos veces las imágenes de un producto, antes de la corrección del PR #20: MySQL rechazó `Duplicate entry '1-1'` y la API respondió con este mensaje |
+| `MaxUploadSizeExceededException` | 413 | "Cada imagen puede pesar máximo 5 MB" | `POST /api/v1/products` con una imagen de 6 MB → 413 |
+| `HttpMediaTypeNotSupportedException` | 415 | "Tipo de contenido no soportado" | `POST /api/v1/products` con `Content-Type: application/json` en lugar de multipart → 415 |
+| `NoResourceFoundException` | 404 | "Ruta no encontrada" | `GET /api/v1/nada` con token → 404. Sin token responde 401, porque Spring Security exige token en toda ruta que no sea pública antes de buscarla |
+| `HttpRequestMethodNotSupportedException` | 405 | "Método no permitido" | `PUT /api/v1/products/1` con token → 405 (editar es `PATCH`) |
+| `Exception` (cualquier otra) | 500 | "Error interno del servidor" (el detalle solo va al log) | Con MySQL detenido, `GET /api/v1/products` → 500; la respuesta no incluye la traza y el log registra `Unexpected error` |
+
+Las pruebas se ejecutaron el 29/11/2026 contra `main` (commit 3689869), salvo la del 409, que se explica en su fila.
 
 - **Artefactos:** `exception/GlobalExceptionHandler.java`.
 - **Por qué centralizarlo:** sin él, cada controlador tendría que repetir sus `try/catch`, y un error no previsto devolvería al cliente la traza de Java, que expone detalles internos.
