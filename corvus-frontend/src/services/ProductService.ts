@@ -3,9 +3,6 @@ import axios from "axios";
 import { apiAxios } from "./AxiosService";
 import { loadAbort } from "../utils/loadAbort";
 import { type ApiResponse } from "../models/apiResponse";
-// services/ProductService.ts
-// import type { Product } from "../models";
-// import { apiAxios } from "./AxiosService";
 import { withAbort } from "../utils/withAbort";
 
 // este funciona

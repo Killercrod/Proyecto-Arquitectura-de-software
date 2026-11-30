@@ -17,7 +17,7 @@ public record ProductDtoRequest(
 
         @NotNull(message = "La categoría es obligatoria")
         @Positive(message = "La categoría debe ser válida")
-        Long categoryId,
+        Integer categoryId,
 
         @NotBlank(message = "El nombre es obligatorio")
         @Size(max = 150, message = "El nombre no puede superar 150 caracteres")

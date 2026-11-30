@@ -30,7 +30,7 @@ public class EventService {
     }
 
     @Transactional(readOnly = true)
-    public EventDtoResponse findById(Long id) {
+    public EventDtoResponse findById(Integer id) {
         return toResponse(getOrThrow(id));
     }
 
@@ -49,11 +49,11 @@ public class EventService {
     // public EventDtoResponse update(Long id, EventUpdateDtoRequest request) {}
 
     @Transactional
-    public void delete(Long id) {
+    public void delete(Integer id) {
         eventRepository.delete(getOrThrow(id));
     }
 
-    private Event getOrThrow(Long id) {
+    private Event getOrThrow(Integer id) {
         return eventRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Evento no encontrado"));
     }
