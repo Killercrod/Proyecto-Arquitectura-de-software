@@ -11,7 +11,7 @@ USE corvus_db;
 
 -- Entidad: Admin
 CREATE TABLE administrators (
-  id            INT          NOT NULL AUTO_INCREMENT,
+  id            BIGINT          NOT NULL AUTO_INCREMENT,
   email         VARCHAR(100) NOT NULL,
   password_hash VARCHAR(255) NOT NULL,
   created_at    DATETIME(6)  NULL,
