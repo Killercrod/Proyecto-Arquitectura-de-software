@@ -14,7 +14,7 @@ node "Navegador" {
   }
 }
 
-() "IProductosREST\nHTTP/JSON /api/products" as IREST
+() "IProductosREST\nHTTP/JSON /api/v1/products" as IREST
 
 node "Servidor de aplicación (Spring Boot 4.2, Java 21)" {
   component "Seguridad\n(SecurityConfig)" as SEC

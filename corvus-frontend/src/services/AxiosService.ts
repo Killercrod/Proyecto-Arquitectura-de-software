@@ -1,5 +1,5 @@
 import axios, { type AxiosInstance, type AxiosResponse, type InternalAxiosRequestConfig } from "axios";
-export const API_URL = "http://localhost:8080/api/v1";
+export const API_URL = "http://localhost:3000/api/v1";
 let axiosInstance: AxiosInstance;
 
 // Customizes every HTTP request to the back (e.g. the bearer token)
