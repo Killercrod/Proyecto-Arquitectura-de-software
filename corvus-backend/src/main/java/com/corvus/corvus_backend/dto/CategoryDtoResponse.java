@@ -1,7 +1,11 @@
 package com.corvus.corvus_backend.dto;
 
 /**
- * Datos de para el front
+ * Categoría tal como la devuelve la API.
+ *
+ * @param id identificador
+ * @param name nombre
+ * @param productCount cantidad de productos activos
  */
 public record CategoryDtoResponse(
     Integer id, 

@@ -87,6 +87,18 @@
 
 	<build>
 		<plugins>
+			<!-- Documentación a partir de los comentarios: ./mvnw javadoc:javadoc -->
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-javadoc-plugin</artifactId>
+				<configuration>
+					<encoding>UTF-8</encoding>
+					<docencoding>UTF-8</docencoding>
+					<charset>UTF-8</charset>
+					<windowtitle>Corvus Backend</windowtitle>
+					<doctitle>Corvus Backend: documentación de la API</doctitle>
+				</configuration>
+			</plugin>
 			<plugin>
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>

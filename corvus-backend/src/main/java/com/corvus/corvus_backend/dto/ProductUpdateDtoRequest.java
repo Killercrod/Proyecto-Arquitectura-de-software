@@ -12,6 +12,17 @@ import java.util.List;
 import org.springframework.web.multipart.MultipartFile;
 
 
+/**
+ * Formulario para editar un producto. Todos los campos son opcionales; un campo nulo no
+ * se modifica.
+ *
+ * @param categoryId categoría existente
+ * @param name nombre no vacío, máximo 150 caracteres
+ * @param description descripción no vacía, máximo 5000 caracteres
+ * @param price de 0 a 99999999.99, con hasta 2 decimales
+ * @param stock inventario, 0 o más
+ * @param images si trae archivos, reemplazan a todas las imágenes
+ */
 public record ProductUpdateDtoRequest(
 
         @Positive(message = "La categoría debe ser válida")
@@ -37,8 +48,11 @@ public record ProductUpdateDtoRequest(
         List<MultipartFile> images
 ) {
 
-    // Tu refine: "Debes proporcionar al menos un campo para actualizar".
-    // Aquí también cuenta enviar solo imágenes.
+    /**
+     * Indica si se envió al menos un campo o una imagen no vacía.
+     *
+     * @return {@code true} si hay algo que actualizar
+     */
     public boolean hasChanges() {
         return categoryId != null || name != null || description != null
                 || price != null || stock != null

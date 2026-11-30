@@ -13,6 +13,16 @@ import java.util.List;
 import org.springframework.web.multipart.MultipartFile;
 
 
+/**
+ * Formulario para crear un producto.
+ *
+ * @param categoryId categoría existente
+ * @param name nombre, máximo 150 caracteres
+ * @param description descripción, máximo 5000 caracteres
+ * @param price de 0 a 99999999.99, con hasta 2 decimales
+ * @param stock inventario, 0 o más
+ * @param images opcional, hasta 4 imágenes JPEG, PNG o WebP
+ */
 public record ProductDtoRequest(
 
         @NotNull(message = "La categoría es obligatoria")
@@ -37,7 +47,6 @@ public record ProductDtoRequest(
         @Min(value = 0, message = "El inventario no puede ser negativo")
         Integer stock,
 
-        // 
         List<MultipartFile> images
 ) {
 }

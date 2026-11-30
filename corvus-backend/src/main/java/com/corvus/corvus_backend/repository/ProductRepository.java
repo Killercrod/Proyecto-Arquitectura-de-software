@@ -13,21 +13,19 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+/**
+ * Acceso a la tabla {@code products}. Hereda las operaciones de {@link JpaRepository}.
+ */
 @Repository 
 public interface ProductRepository extends JpaRepository<Product, Integer>{
-    // meetodos
-
-    // categoryExist(){} -> implementado por jpa en CategoryRepository
-    // findAll(){} implementado ya por JPA
-
-    // findById(){} implementado por JPA
-    // attachImages(products){}
-
-    // create() implementado por JPA
-    // update(Long id, data, imageUrls){}
-    
-    // insertImages(){}
-
+    /**
+     * Productos activos filtrados y paginados.
+     *
+     * @param categoryId categoría, o nulo para todas
+     * @param search texto contenido en el nombre, sin distinguir mayúsculas
+     * @param pageable página y orden
+     * @return la página de productos
+     */
     @EntityGraph(attributePaths = "category")
     @Query("""
             SELECT p FROM Product p
@@ -39,11 +37,28 @@ public interface ProductRepository extends JpaRepository<Product, Integer>{
                          @Param("search") String search,
                          Pageable pageable);
 
+    /**
+     * Indica si la categoría tiene productos, activos o no.
+     *
+     * @param categoryId categoría
+     * @return {@code true} si tiene al menos uno
+     */
     boolean existsByCategoryId(Integer categoryId);
 
-    // findById de Node (solo activos)
+    /**
+     * Un producto activo, con su categoría cargada.
+     *
+     * @param id identificador
+     * @return el producto, si existe y está activo
+     */
     @EntityGraph(attributePaths = "category")
     Optional<Product> findByIdAndActiveTrue(Integer id);
 
+    /**
+     * Los productos activos entre los ids indicados.
+     *
+     * @param ids identificadores
+     * @return los productos encontrados
+     */
     List<Product> findAllByIdInAndActiveTrue(Collection<Integer> ids);
 }

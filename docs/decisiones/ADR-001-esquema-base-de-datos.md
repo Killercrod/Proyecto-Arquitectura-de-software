@@ -16,7 +16,7 @@ El backend (Spring Boot 4.2, Java 21, Spring Data JPA y `mysql-connector-j`) ya 
 | Hibernate no crea las tablas: solo valida que existan y coincidan con las entidades. Si falta una tabla, la aplicación no arranca. | `application.properties:22` → `spring.jpa.hibernate.ddl-auto=validate`. La línea 17 dice `none`, pero en Spring gana la última. **Prueba:** al renombrar la tabla `events`, el backend no arrancó: `Schema validation: missing table [events]` |
 | La base es `corvus_db` en el puerto 3307, con el usuario `corvus_user_db`. | `application.properties:14-16` |
 | Los identificadores son `Integer` (commit a53b79f) y la posición de la imagen es `Short`. El equipo decidió mantener `Integer`. | `model/*.java` |
-| "Eliminar" un producto no borra la fila: la marca como inactiva. | `ProductService.java:132-133` → `deactivate()` llama a `setActive(false)`; `ProductController.java:69` |
+| "Eliminar" un producto no borra la fila: la marca como inactiva. | `ProductService.java:179-180` → `deactivate()` llama a `setActive(false)`; `ProductController.java:121` |
 
 ## Decisión
 
@@ -36,11 +36,11 @@ Con `validate`, el esquema tiene que existir antes de arrancar el backend. Por e
 | Campo de texto | `name VARCHAR(150)` y `description TEXT` |
 | Campo numérico | `price DECIMAL(10,2)` y `stock INT` |
 
-**Por qué `DECIMAL` y no `FLOAT` en el precio:** `FLOAT` guarda aproximaciones binarias (por ejemplo, 0.1 + 0.2 ≠ 0.3), algo inaceptable con dinero. `DECIMAL(10,2)` guarda el valor exacto y coincide con el `BigDecimal` de la entidad (`Product.java:39-40`).
+**Por qué `DECIMAL` y no `FLOAT` en el precio:** `FLOAT` guarda aproximaciones binarias (por ejemplo, 0.1 + 0.2 ≠ 0.3), algo inaceptable con dinero. `DECIMAL(10,2)` guarda el valor exacto y coincide con el `BigDecimal` de la entidad (`Product.java:42-43`).
 
 ### D3. Baja lógica con `is_active` en lugar de `DELETE`
 
-La columna `is_active BOOLEAN NOT NULL DEFAULT TRUE` existe porque el servicio ya implementa la eliminación como baja lógica (`ProductService.java:132`).
+La columna `is_active BOOLEAN NOT NULL DEFAULT TRUE` existe porque el servicio ya implementa la eliminación como baja lógica (`ProductService.java:179`).
 
 **Por qué:** un producto borrado físicamente desaparecería del historial y dejaría huérfanas sus imágenes y cualquier referencia futura (por ejemplo, pedidos). Con la baja lógica, el registro se puede recuperar y las consultas públicas lo ocultan (`ProductRepository.search` filtra `p.active = true`).
 

@@ -23,6 +23,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+/**
+ * Lógica de administradores: inicio de sesión, perfil, listado y alta.
+ */
 @Service
 public class AdminService {
 
@@ -31,10 +34,18 @@ public class AdminService {
     private final JwtEncoder jwtEncoder;
     private final long expiresInMinutes;
 
-    // Tu DUMMY_HASH: se compara contra él cuando el correo no existe, para que el login
-    // tarde igual y no revele qué correos están registrados
+    // Se compara contra este hash cuando el correo no existe, para que el login tarde
+    // lo mismo y no revele qué correos están registrados
     private final String dummyHash;
 
+    /**
+     * Crea el servicio con sus dependencias.
+     *
+     * @param adminRepository acceso a administradores
+     * @param passwordEncoder cifrado de contraseñas
+     * @param jwtEncoder generador de tokens
+     * @param expiresInMinutes vigencia del token ({@code app.jwt.expires-in-minutes})
+     */
     public AdminService(AdminRepository adminRepository, PasswordEncoder passwordEncoder,
                         JwtEncoder jwtEncoder,
                         @Value("${app.jwt.expires-in-minutes}") long expiresInMinutes) {
@@ -45,6 +56,13 @@ public class AdminService {
         this.dummyHash = passwordEncoder.encode("contraseña-de-relleno");
     }
 
+    /**
+     * Comprueba las credenciales y genera el token.
+     *
+     * @param request correo y contraseña
+     * @return token y datos del administrador
+     * @throws ResponseStatusException 401 si el correo o la contraseña no coinciden
+     */
     public LoginAdminDtoResponse login(LoginAdminDtoRequest request) {
         Admin admin = adminRepository.findByEmail(normalize(request.email())).orElse(null);
 
@@ -58,7 +76,13 @@ public class AdminService {
         return new LoginAdminDtoResponse(generateToken(admin), toResponse(admin));
     }
 
-    // Admin logueado
+    /**
+     * Datos del administrador que inició sesión.
+     *
+     * @param id identificador
+     * @return el administrador
+     * @throws ResponseStatusException 404 si no existe
+     */
     @Transactional(readOnly = true)
     public AdminDtoResponse getProfile(Integer id) {
         return toResponse(adminRepository.findById(id)
@@ -66,13 +90,25 @@ public class AdminService {
                         "Administrador no encontrado")));
     }
 
-    // lista de admins
+    /**
+     * Lista los administradores.
+     *
+     * @return administradores, del más reciente al más antiguo
+     */
     @Transactional(readOnly = true)
     public List<AdminDtoResponse> findAll() {
         return adminRepository.findAll(Sort.by(Sort.Direction.DESC, "createdAt"))
                 .stream().map(this::toResponse).toList();
     }
 
+    /**
+     * Da de alta un administrador con la contraseña cifrada.
+     *
+     * @param request correo y contraseña
+     * @return el administrador creado
+     * @throws ResponseStatusException 400 si la contraseña pasa de 72 bytes, 409 si el correo
+     *         ya existe
+     */
     @Transactional
     public AdminDtoResponse create(AdminDtoRequest request) {
         // BCrypt limita bytes, no caracteres (@Size): "ñ" o las vocales con acento ocupan 2

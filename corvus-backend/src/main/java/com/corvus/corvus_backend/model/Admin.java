@@ -12,7 +12,9 @@ import java.time.LocalDateTime;
 
 import org.springframework.cglib.core.Local;
 
-// objeto Admin para el paso antes de ir a la bd
+/**
+ * Administrador. Entidad de la tabla {@code administrators}.
+ */
 @Entity 
 @Table (name="administrators")
 public class Admin {
@@ -32,17 +34,25 @@ public class Admin {
     @Column (name="created_at", nullable = true, updatable = false)
     private LocalDateTime createdAt;
 
-    // constructor JPA
+    /**
+     * Constructor requerido por JPA.
+     */
     protected Admin(){}
 
-    // constructor
+    /**
+     * Crea Admin con sus datos o dependencias.
+     *
+     * @param email correo normalizado
+     * @param passwordHash contraseña cifrada con BCrypt
+     */
     public Admin( String email, String passwordHash){
         this.email = email;
         this.passwordHash = passwordHash;
     }
 
-    // metodos
-    // fecha de creacion de admin antes de guardar en bd
+    /**
+     * Asigna la fecha de alta justo antes de insertar.
+     */
     @PrePersist 
     public void createAt(){
         this.createdAt = LocalDateTime.now();
@@ -57,10 +67,29 @@ public class Admin {
     //     this.passwordHash = passwordHash; 
     // }
 
-    // getters
+    /**
+     * Devuelve: identificador.
+     *
+     * @return identificador
+     */
     public Integer getId(){return id;}
+    /**
+     * Devuelve: hash BCrypt de la contraseña.
+     *
+     * @return hash BCrypt de la contraseña
+     */
     public String getPasswordHash(){return passwordHash;}
+    /**
+     * Devuelve: correo.
+     *
+     * @return correo
+     */
     public String getEmail(){return email;}
+    /**
+     * Devuelve: fecha de alta.
+     *
+     * @return fecha de alta
+     */
     public LocalDateTime getCreatedAt(){return createdAt;}
 
 }

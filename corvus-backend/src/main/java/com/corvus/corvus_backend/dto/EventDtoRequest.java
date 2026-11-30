@@ -6,7 +6,15 @@ import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
 import java.time.LocalTime;
 
-// date formato: "2026-12-05". Horas: "17:00" o "17:00:00"
+/**
+ * Datos para crear un evento.
+ *
+ * @param title de 3 a 150 caracteres
+ * @param date fecha, formato {@code 2026-12-05}
+ * @param location lugar, de 2 a 200 caracteres
+ * @param startTime hora de inicio, formato {@code 17:00} o {@code 17:00:00}
+ * @param endTime hora final, posterior a la de inicio
+ */
 public record EventDtoRequest(
 
         @NotBlank(message = "El título es obligatorio")

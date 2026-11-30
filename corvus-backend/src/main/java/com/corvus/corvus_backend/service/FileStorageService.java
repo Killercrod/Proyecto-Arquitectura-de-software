@@ -15,7 +15,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
-//  Guarda y borra las imágenes
+/**
+ * Guarda y borra las imágenes de los productos en disco.
+ */
 @Service
 public class FileStorageService {
 
@@ -23,18 +25,30 @@ public class FileStorageService {
 
     private final Path productsDir;
 
-    // @Value lee app.upload-dir de application.properties
+    /**
+     * Crea la carpeta {@code products} si no existe.
+     *
+     * @param uploadDir carpeta de {@code app.upload-dir}
+     * @throws IOException si no se puede crear la carpeta
+     */
     public FileStorageService(@Value("${app.upload-dir}") String uploadDir) throws IOException {
         this.productsDir = Path.of(uploadDir, "products").toAbsolutePath().normalize();
-        Files.createDirectories(productsDir); // tu mkdirSync recursive
+        Files.createDirectories(productsDir);
     }
 
-    /** Guarda las imágenes y devuelve sus URLs. Si una no es válida, no se guarda ninguna. */
+    /**
+     * Guarda las imágenes con un nombre único. Si una no es válida, no se guarda ninguna.
+     *
+     * @param files archivos recibidos
+     * @return rutas públicas, en el mismo orden
+     * @throws ResponseStatusException 400 si un archivo no es JPEG, PNG o WebP, 500 si no se
+     *         puede guardar
+     */
     public List<String> storeAll(List<MultipartFile> files) {
         // 1. Validar TODAS antes de escribir nada en disco
         List<String> extensions = files.stream().map(this::detectExtension).toList();
 
-        // 2. Guardar con nombre único (tu crypto.randomUUID)
+        // 2. Guardar con nombre único
         List<String> urls = new ArrayList<>();
         try {
             for (int i = 0; i < files.size(); i++) {
@@ -50,7 +64,11 @@ public class FileStorageService {
         return urls;
     }
 
-    /** Borra un archivo a partir de su URL (/uploads/products/x.jpg). Si no existe, no pasa nada. */
+    /**
+     * Borra un archivo. Si no existe, no hace nada; si falla, lo anota en el log.
+     *
+     * @param url ruta pública, por ejemplo {@code /uploads/products/x.jpg}
+     */
     public void delete(String url) {
         String filename = url.substring(url.lastIndexOf('/') + 1);
         try {
@@ -60,7 +78,9 @@ public class FileStorageService {
         }
     }
 
-    //  examina primeros bytes del archivo ("firma") para saber qué es de verdad.
+    /**
+     * Identifica el tipo real por los primeros bytes del archivo, no por su nombre.
+     */
     private String detectExtension(MultipartFile file) {
         byte[] h = new byte[12];
         try (InputStream in = file.getInputStream()) {

@@ -27,6 +27,9 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
+/**
+ * Lógica de productos: filtros, imágenes, categoría y baja lógica.
+ */
 @Service
 public class ProductService {
 
@@ -36,15 +39,31 @@ public class ProductService {
     private final CategoryRepository categoryRepository;
     private final FileStorageService fileStorageService;
 
+    /**
+     * Crea ProductService con sus datos o dependencias.
+     *
+     * @param productRepository acceso a productos
+     * @param categoryRepository acceso a categorías
+     * @param fileStorageService almacenamiento de imágenes
+     */
     public ProductService(ProductRepository productRepository, CategoryRepository categoryRepository, FileStorageService fileStorageService) {
         this.productRepository = productRepository;
         this.categoryRepository = categoryRepository;
         this.fileStorageService = fileStorageService;
     }
 
+    /**
+     * Productos activos, del más reciente al más antiguo.
+     *
+     * @param page página, desde 1
+     * @param limit elementos por página, de 1 a 100
+     * @param categoryId categoría, o nulo para todas
+     * @param search texto a buscar en el nombre
+     * @return la página de productos
+     * @throws ResponseStatusException 400 si un filtro no es válido
+     */
     @Transactional(readOnly = true)
     public Page<ProductDtoResponse> findAll(int page, int limit, Integer categoryId, String search) {
-        // Mismas reglas que tu controller de Node
         if (page < 1 || limit < 1 || limit > 100 || (categoryId != null && categoryId < 1)
                 // la consulta no admite saltarse más de Integer.MAX_VALUE filas
                 || (page - 1L) * limit > Integer.MAX_VALUE) {
@@ -60,12 +79,26 @@ public class ProductService {
                 .map(this::toResponse);
     }
 
+    /**
+     * Busca un producto activo.
+     *
+     * @param id identificador
+     * @return el producto activo
+     * @throws ResponseStatusException 404 si no existe o está dado de baja
+     */
     @Transactional(readOnly = true)
     public ProductDtoResponse findById(Integer id) {
         return toResponse(getActiveOrThrow(id));
     }
 
-    // crear producto (necesita token)
+    /**
+     * Crea un producto activo y guarda sus imágenes. Si la transacción falla, las imágenes se
+     * borran.
+     *
+     * @param request datos del producto
+     * @return el producto creado
+     * @throws ResponseStatusException 400 si la categoría no existe o las imágenes no son válidas
+     */
     @Transactional
     public ProductDtoResponse create(ProductDtoRequest request) {
         List<MultipartFile> files = nonEmpty(request.images());
@@ -84,7 +117,16 @@ public class ProductService {
         return toResponse(productRepository.save(product));
     }
 
-    // editar proucto
+    /**
+     * Modifica solo los campos enviados. Las imágenes anteriores se borran después de
+     * confirmar la transacción.
+     *
+     * @param id identificador
+     * @param request campos a cambiar
+     * @return el producto actualizado
+     * @throws ResponseStatusException 400 si no hay cambios o un dato no es válido, 404 si no
+     *         existe
+     */
     @Transactional
     public ProductDtoResponse update(Integer id, ProductUpdateDtoRequest request) {
         Product product = getActiveOrThrow(id);
@@ -127,12 +169,23 @@ public class ProductService {
         return toResponse(productRepository.save(product));
     }
 
-    //  desactivacion de fila
+    /**
+     * Baja lógica de un producto.
+     *
+     * @param id identificador
+     * @throws ResponseStatusException 404 si no existe o ya está de baja
+     */
     @Transactional
     public void deactivate(Integer id) {
         getActiveOrThrow(id).setActive(false);
     }
 
+    /**
+     * Baja lógica de varios productos. Los ids que no se encuentran no detienen la operación.
+     *
+     * @param ids identificadores; los repetidos se ignoran
+     * @return ids dados de baja y no encontrados
+     */
     @Transactional
     public ProductBulkDeleteDtoResponse deactivateAll(List<Integer> ids) {
         // Set: no se repiten ids, LinkedHashSet: mantiene el orden de llegada
@@ -157,7 +210,9 @@ public class ProductService {
                         "Producto no encontrado"));
     }
 
-    // error 400 "La categoría no existe"
+    /**
+     * Busca la categoría o lanza 400, porque es un dato de entrada.
+     */
     private Category getCategoryOrThrow(Integer id) {
         return categoryRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST,
@@ -171,7 +226,9 @@ public class ProductService {
         }
     }
 
-    // 
+    /**
+     * Descarta los campos de archivo vacíos.
+     */
     private List<MultipartFile> nonEmpty(List<MultipartFile> files) {
         if (files == null) {
             return List.of();
@@ -179,7 +236,9 @@ public class ProductService {
         return files.stream().filter(file -> !file.isEmpty()).toList();
     }
 
-    // Vacía la lista (orphanRemoval borra las filas viejas) y agrega las nuevas: posición 1, 2, 3...
+    /**
+     * Reemplaza las imágenes del producto, con posiciones desde 1.
+     */
     private void replaceImages(Product product, List<String> urls) {
         product.getImages().clear();
         // Hibernate inserta antes de borrar: sin este flush las nuevas chocan con uk_product_images_position
@@ -227,6 +286,4 @@ public class ProductService {
         return new ProductImageDtoResponse(image.getId(), image.getPosition(), image.getImageUrl());
     }
 
-    // toResponse(Product) y toImageResponse(ProductImage) NO cambian:
-    // déjalos igual que en la versión anterior.
 }
