@@ -45,7 +45,9 @@ public class ProductService {
     @Transactional(readOnly = true)
     public Page<ProductDtoResponse> findAll(int page, int limit, Integer categoryId, String search) {
         // Mismas reglas que tu controller de Node
-        if (page < 1 || limit < 1 || limit > 100 || (categoryId != null && categoryId < 1)) {
+        if (page < 1 || limit < 1 || limit > 100 || (categoryId != null && categoryId < 1)
+                // la consulta no admite saltarse más de Integer.MAX_VALUE filas
+                || (page - 1L) * limit > Integer.MAX_VALUE) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "Los filtros de búsqueda no son válidos");
         }

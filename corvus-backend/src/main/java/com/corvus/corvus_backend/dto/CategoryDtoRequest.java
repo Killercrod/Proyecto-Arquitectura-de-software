@@ -9,8 +9,8 @@ import jakarta.validation.constraints.Size;
 
 // peticion
 public record CategoryDtoRequest(
-        @NotBlank(message = "name is required")
-        @Size(max = 100, message = "name must be at most 100 characters")
+        @NotBlank(message = "El nombre es obligatorio")
+        @Size(max = 100, message = "El nombre no puede superar 100 caracteres")
         String name
 ) {
 }
