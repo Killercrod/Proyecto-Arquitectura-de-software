@@ -228,29 +228,44 @@ Diagrama: `diagramas/clases.puml`. Se describen las clases del módulo de produc
 
 ### 3.3 FileStorageService
 
-- **Atributos:** `productsDir : Path` (private final), ruta absoluta de `uploads/products`.
+- **Descripción:** guarda en disco las imágenes de los productos y las borra. Comprueba que cada archivo sea de verdad una imagen antes de escribirlo.
+- **Dependencias:** ninguna clase propia. Recibe la carpeta base de `application.properties` (`app.upload-dir`) por el constructor. La usan:
+  - `ProductService` (asociación): le pide guardar las imágenes nuevas y borrar las reemplazadas.
+- **Atributos:**
+
+| Nombre | Tipo | Visibilidad | Por omisión | Descripción |
+|---|---|---|---|---|
+| log | Logger (static final) | private | `LoggerFactory.getLogger(FileStorageService.class)` | Registra los archivos que no se pudieron borrar |
+| productsDir | Path | private final | `<app.upload-dir>/products`, ruta absoluta; se crea al iniciar | Carpeta donde se guardan las imágenes |
+
 - **Funciones:**
 
 | Nombre | Argumentos | Retorno | Visib. | Servicio | Descripción |
 |---|---|---|---|---|---|
-| storeAll | files:List&lt;MultipartFile> | List&lt;String> | public | Almacenamiento / IAlmacenImagenes | Valida todas las imágenes y las guarda; si una falla, borra las ya guardadas |
+| storeAll | files:List&lt;MultipartFile> | List&lt;String> | public | Almacenamiento / IAlmacenImagenes | Valida todas las imágenes antes de escribir y las guarda con nombre UUID; devuelve sus URLs (`/uploads/products/...`). Si una no se puede escribir, borra las ya guardadas y lanza 500 "No se pudo guardar la imagen" |
 | delete | url:String | void | public | IAlmacenImagenes | Borra el archivo; si no existe, no hace nada |
 | detectExtension | file:MultipartFile | String | private | — | Lee 12 bytes y devuelve .jpg, .png o .webp, o lanza 400 |
+| invalidImage | — | ResponseStatusException | private | — | Crea el error 400 "Solo se permiten imágenes JPEG, PNG o WebP" |
 
 ### 3.4 ProductRepository (interfaz)
 
-- **Descripción:** extiende `JpaRepository<Product, Integer>`; Spring genera la implementación.
-- **Funciones:**
+- **Descripción:** acceso a la tabla `products`. Es una interfaz que extiende `JpaRepository<Product, Integer>`; Spring Data genera la implementación al iniciar, a partir de los nombres de los métodos y de la consulta `@Query` de `search`.
+- **Dependencias:**
+  - `Product` (dependencia): es la entidad que consulta y guarda.
+  - La usan `ProductService` (leer, guardar y dar de baja productos) y `CategoryService` (`existsByCategoryId`, para no borrar una categoría con productos).
+- **Atributos:** no tiene; es una interfaz.
+- **Funciones:** además de las heredadas de `JpaRepository` (`save`, `findById`, `flush`...), declara:
 
-| Nombre | Argumentos | Retorno | Descripción |
-|---|---|---|---|
-| search | categoryId:Integer, search:String, pageable:Pageable | Page&lt;Product> | Activos, filtrados por categoría (opcional) y por nombre (sin distinguir mayúsculas) |
-| findByIdAndActiveTrue | id:Integer | Optional&lt;Product> | Un producto activo |
-| findAllByIdInAndActiveTrue | ids:Collection&lt;Integer> | List&lt;Product> | Los productos activos de una lista de ids (borrado múltiple) |
-| existsByCategoryId | categoryId:Integer | boolean | Impide borrar una categoría que tiene productos |
+| Nombre | Argumentos | Retorno | Visib. | Servicio que implementa | Descripción |
+|---|---|---|---|---|---|
+| search | categoryId:Integer, search:String, pageable:Pageable | Page&lt;Product> | public | Acceso a datos / IRepositorioProductos | Activos, filtrados por categoría (opcional) y por nombre (sin distinguir mayúsculas) |
+| findByIdAndActiveTrue | id:Integer | Optional&lt;Product> | public | Acceso a datos / IRepositorioProductos | Un producto activo |
+| findAllByIdInAndActiveTrue | ids:Collection&lt;Integer> | List&lt;Product> | public | Acceso a datos / IRepositorioProductos | Los productos activos de una lista de ids (borrado múltiple) |
+| existsByCategoryId | categoryId:Integer | boolean | public | Acceso a datos / IRepositorioProductos | Impide borrar una categoría que tiene productos |
 
 ### 3.5 Product (entidad)
 
+- **Descripción:** producto de la cafetería; cada objeto es una fila de la tabla `products`. "Eliminar" no lo borra: cambia `active` a `false` (baja lógica).
 - **Dependencias:**
   - `Category` (muchos a uno, obligatoria): clasifica el producto.
   - `ProductImage` (composición uno a muchos, de 0 a 4): sus imágenes, que se borran con él (`cascade = ALL`, `orphanRemoval = true`).
@@ -271,28 +286,93 @@ Diagrama: `diagramas/clases.puml`. Se describen las clases del módulo de produc
 
 - **Funciones:** getters, setters de los campos editables (`id` y las fechas no tienen setter) y `addProductImage(image)`, que mantiene la relación en ambos sentidos.
 
-### 3.6 Category y ProductImage (entidades)
+### 3.6 Category (entidad)
 
-- **Category:** `id : Integer`, `name : String` (único, máx. 100).
-- **ProductImage:** `id : Integer`, `product : Product`, `position : Short` (1 a 4; columna `TINYINT UNSIGNED`), `imageUrl : String` (máx. 500).
+- **Descripción:** categoría que agrupa los productos (por ejemplo, "Café caliente"); cada objeto es una fila de la tabla `categories`.
+- **Dependencias:** no conoce a `Product`. La relación es de un solo sentido: cada `Product` apunta a su `Category` (muchos a uno).
+- **Atributos:**
 
-### 3.7 DTO
+| Nombre | Tipo | Visibilidad | Por omisión | Descripción |
+|---|---|---|---|---|
+| id | Integer | private | autoincremental | Identificador |
+| name | String | private | — | Nombre, único y de máximo 100 caracteres |
 
-| Clase | Uso | Por qué existe |
-|---|---|---|
-| ProductDtoRequest | Cuerpo de *crear*; obligatorios `categoryId`, `name`, `description`, `price` y `stock`; `images` es opcional (0 a 4) | Las reglas de validación (`@NotBlank`, `@DecimalMin`, `@Digits`...) se declaran una sola vez |
-| ProductUpdateDtoRequest | Cuerpo de *actualizar*; todos opcionales; `hasChanges()` | Permite la edición parcial |
-| ProductDtoResponse | Respuesta; incluye `categoryName` | No expone la entidad JPA (evita ciclos `Product ↔ ProductImage` y la carga perezosa fuera de la transacción) |
-| ProductImageDtoResponse | `id`, `position`, `url` de cada imagen | El frontend arma la dirección de la imagen con `url` |
-| ProductBulkDeleteDtoRequest | Cuerpo de *eliminar varios*: `ids` (1 a 100, positivos) | Valida la lista antes de llegar al servicio |
-| ProductBulkDeleteDtoResponse | `deleted` y `notFound` | Indica qué ids se dieron de baja (issue #3) |
-| ApiResponse&lt;T> | Envoltorio de todas las respuestas | Formato único para éxito y error (ver §2.3) |
-| PaginationDto | page, limit, total, totalPages | Lo necesita el componente `Pagination` |
+- **Funciones:**
 
-### 3.8 GlobalExceptionHandler
+| Nombre | Argumentos | Retorno | Visib. | Descripción |
+|---|---|---|---|---|
+| Category | — | — | protected | Constructor vacío que exige JPA |
+| Category | name:String | — | public | Crea una categoría con su nombre |
+| getId | — | Integer | public | Devuelve el id |
+| getName / setName | name:String | String / void | public | Lee o cambia el nombre |
 
-- **Atributos:** `log : Logger` (private static final).
-- **Funciones:** un método `handleX(ex) → ResponseEntity<ApiResponse<Void>>` por cada excepción de la tabla de §2.6.
+### 3.7 ProductImage (entidad)
+
+- **Descripción:** una imagen de un producto; cada objeto es una fila de la tabla `product_images`. Guarda la URL del archivo, no la imagen.
+- **Dependencias:**
+  - `Product` (composición, muchos a uno, obligatoria): el producto dueño. Si el producto se borra o la imagen sale de su lista, la fila se borra (`orphanRemoval`).
+- **Atributos:**
+
+| Nombre | Tipo | Visibilidad | Por omisión | Descripción |
+|---|---|---|---|---|
+| id | Integer | private | autoincremental | Identificador |
+| product | Product | private | — | Producto al que pertenece (carga perezosa) |
+| position | Short | private | — | Orden de 1 a 4 (columna `TINYINT UNSIGNED`); no se repite dentro del mismo producto |
+| imageUrl | String | private | — | URL del archivo (`/uploads/products/...`), máximo 500 caracteres |
+
+- **Funciones:**
+
+| Nombre | Argumentos | Retorno | Visib. | Descripción |
+|---|---|---|---|---|
+| ProductImage | — | — | protected | Constructor vacío que exige JPA |
+| ProductImage | product:Product, position:Short, imageUrl:String | — | public | Crea la imagen ya ligada a su producto |
+| setProduct | product:Product | void | public | Cambia el producto dueño; lo usa `Product.addProductImage` |
+| getId, getProduct, getPosition, getImageUrl | — | Integer, Product, Short, String | public | Lectura de cada atributo |
+
+### 3.8 DTO
+
+Son `record` de Java: todos sus atributos son públicos de solo lectura, sin valor por omisión, y no tienen más funciones que las que genera el compilador, salvo las indicadas. Su dependencia es de uso: `ProductController` los recibe o devuelve y `ProductService` los crea.
+
+| Clase | Atributos (tipo) | Uso | Por qué existe |
+|---|---|---|---|
+| ProductDtoRequest | categoryId:Integer, name:String, description:String, price:BigDecimal, stock:Integer, images:List&lt;MultipartFile> | Cuerpo de *crear*; obligatorios `categoryId`, `name`, `description`, `price` y `stock`; `images` es opcional (0 a 4) | Las reglas de validación (`@NotBlank`, `@DecimalMin`, `@Digits`...) se declaran una sola vez |
+| ProductUpdateDtoRequest | Los mismos que ProductDtoRequest | Cuerpo de *actualizar*; todos opcionales. Función `hasChanges() : boolean` | Permite la edición parcial |
+| ProductDtoResponse | id:Integer, categoryId:Integer, categoryName:String, name:String, description:String, price:BigDecimal, stock:int, images:List&lt;ProductImageDtoResponse>, createdAt:LocalDateTime, updatedAt:LocalDateTime | Respuesta; `updatedAt` es null si nunca se editó | No expone la entidad JPA (evita ciclos `Product ↔ ProductImage` y la carga perezosa fuera de la transacción) |
+| ProductImageDtoResponse | id:Integer, position:Short, url:String | Cada imagen del producto | El frontend arma la dirección de la imagen con `url` |
+| ProductBulkDeleteDtoRequest | ids:List&lt;Integer> | Cuerpo de *eliminar varios*: 1 a 100 ids positivos | Valida la lista antes de llegar al servicio |
+| ProductBulkDeleteDtoResponse | deleted:List&lt;Integer>, notFound:List&lt;Integer> | Respuesta de *eliminar varios* | Indica qué ids se dieron de baja (issue #3) |
+| ApiResponse&lt;T> | success:boolean, message:String, data:T, pagination:PaginationDto | Envoltorio de todas las respuestas. Funciones estáticas `ok`, `paged`, `message` y `error` | Formato único para éxito y error (ver §2.3) |
+| PaginationDto | page:int, limit:int, total:long, totalPages:int | Datos de paginación del listado | Lo necesita el componente `Pagination` |
+
+### 3.9 GlobalExceptionHandler
+
+- **Descripción:** atrapa las excepciones que salen de cualquier controlador y las convierte en una respuesta `{ success:false, message }` con su código HTTP (anotación `@RestControllerAdvice`). La tabla completa de excepciones y sus pruebas está en §2.6.
+- **Dependencias:**
+  - `ApiResponse` (dependencia): arma el cuerpo de cada error con `ApiResponse.error(message)`.
+  - Los controladores no lo llaman: Spring lo invoca cuando una petición termina en excepción.
+- **Atributos:**
+
+| Nombre | Tipo | Visibilidad | Por omisión | Descripción |
+|---|---|---|---|---|
+| log | Logger (static final) | private | `LoggerFactory.getLogger(GlobalExceptionHandler.class)` | Registra los errores 5xx con su causa, que no se envía al cliente |
+
+- **Funciones:** todas devuelven `ResponseEntity<ApiResponse<Void>>`. Las públicas implementan el componente Manejo de errores (§2.6).
+
+| Nombre | Argumentos | Visib. | Descripción |
+|---|---|---|---|
+| handleStatus | ex:ResponseStatusException | public | Responde el código y el motivo de la excepción; si es 5xx, lo registra en el log |
+| handleValidation | ex:BindException | public | 400 con los mensajes de validación de cada campo |
+| handleUnreadable | ex:HttpMessageNotReadableException | public | 400 "Cuerpo de la petición inválido" |
+| handleMediaType | ex:HttpMediaTypeNotSupportedException | public | 415 "Tipo de contenido no soportado" |
+| handleTypeMismatch | ex:MethodArgumentTypeMismatchException | public | 400 "Parámetro inválido: " + nombre del parámetro |
+| handleIntegrity | ex:DataIntegrityViolationException | public | 409 "...datos relacionados o repetidos" |
+| handleTooLarge | ex:MaxUploadSizeExceededException | public | 413 "Cada imagen puede pesar máximo 5 MB" |
+| handleMultipart | ex:MultipartException | public | 400 "El formulario enviado no es válido" |
+| handleDatabaseDown | ex:Exception (`CannotCreateTransactionException` o `DataAccessResourceFailureException`) | public | 500 "No se pudo conectar con la base de datos. Intenta más tarde"; registra la causa |
+| handleNotFound | ex:NoResourceFoundException | public | 404 "Ruta no encontrada" |
+| handleMethod | ex:HttpRequestMethodNotSupportedException | public | 405 "Método no permitido" |
+| handleUnexpected | ex:Exception | public | Si Spring ya le asignó un código, lo responde con "La petición no es válida"; si no, 500 "Error interno del servidor" y registra la causa |
+| error | status:HttpStatusCode, message:String | private | Arma la respuesta siempre en JSON, aunque el cliente pida otro formato |
 
 ---
 
