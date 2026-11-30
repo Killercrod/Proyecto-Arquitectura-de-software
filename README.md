@@ -1,5 +1,124 @@
 # Aplicación CRUD con Marcos de Trabajo
 
+- [Cómo ejecutar la aplicación](#cómo-ejecutar-la-aplicación)
+- [Enunciado de la actividad](#objetivo)
+
+## Cómo ejecutar la aplicación
+
+La aplicación tiene tres partes que se levantan en este orden:
+
+| Parte | Carpeta | Dirección |
+|---|---|---|
+| Base de datos MySQL | `corvus-backend/db/` | `127.0.0.1:3307` |
+| Backend (Spring Boot) | `corvus-backend/` | `http://localhost:3000/api/v1` |
+| Frontend (React + Vite) | `corvus-frontend/` | `http://localhost:5173` |
+
+### Requisitos
+
+- JDK 21 o superior (no hace falta instalar Maven: el proyecto incluye `mvnw`).
+- Node.js 22.12 o superior.
+- pnpm 10 (`npm install -g pnpm@10`).
+- Docker Desktop, o bien un servidor MySQL 8.4 instalado.
+
+Los comandos funcionan en PowerShell. En macOS o Linux, usa `./mvnw` en lugar de `.\mvnw.cmd`.
+
+### 1. Base de datos
+
+Elige una de las dos opciones. En ambas, el esquema está en `db/schema.sql` y los datos de prueba en `db/seed.sql`.
+
+#### Opción A: Docker (recomendada)
+
+La variable `DB_PASSWORD` debe tener el mismo valor que `spring.datasource.password` en `corvus-backend/src/main/resources/application.properties`.
+
+```powershell
+cd corvus-backend
+$env:DB_PASSWORD = '<valor de spring.datasource.password>'
+docker compose up -d --wait
+```
+
+En macOS o Linux:
+
+```bash
+cd corvus-backend
+DB_PASSWORD='<valor de spring.datasource.password>' docker compose up -d --wait
+```
+
+La primera vez se crean la base `corvus_db`, el usuario, las tablas y los datos de prueba.
+
+- Para detenerla: `docker stop corvus-mysql`. Para volver a encenderla: `docker start corvus-mysql`.
+- Si aparece el error `The container name "/corvus-mysql" is already in use`, el contenedor ya existe: usa `docker start corvus-mysql`.
+- Para borrar los datos y empezar de cero (con `DB_PASSWORD` definida): `docker compose down -v` y después `docker compose up -d --wait`.
+
+#### Opción B: MySQL instalado en el equipo
+
+Desde `corvus-backend/`, carga el esquema y los datos con el usuario `root`:
+
+```powershell
+mysql -u root -p --default-character-set=utf8mb4 -e "source db/schema.sql"
+mysql -u root -p --default-character-set=utf8mb4 -e "source db/seed.sql"
+```
+
+Después crea el usuario del backend, con la contraseña de `spring.datasource.password`:
+
+```sql
+CREATE USER 'corvus_user_db'@'localhost' IDENTIFIED BY '<valor de spring.datasource.password>';
+GRANT ALL PRIVILEGES ON corvus_db.* TO 'corvus_user_db'@'localhost';
+```
+
+El backend busca MySQL en el puerto **3307**. Si el tuyo usa el 3306, cambia el puerto en `spring.datasource.url` dentro de `application.properties`.
+
+### 2. Backend
+
+En una terminal, desde la raíz del proyecto:
+
+```powershell
+cd corvus-backend
+.\mvnw.cmd spring-boot:run
+```
+
+La primera ejecución descarga las dependencias. Para comprobar que responde, abre `http://localhost:3000/api/v1/products`.
+
+Las imágenes de los productos se guardan en `corvus-backend/uploads/`.
+
+### 3. Frontend
+
+En otra terminal, desde la raíz del proyecto:
+
+```powershell
+cd corvus-frontend
+pnpm install
+pnpm dev
+```
+
+Abre `http://localhost:5173`. El backend solo acepta peticiones de ese origen, así que si Vite elige otro puerto (porque el 5173 está ocupado), libéralo y vuelve a ejecutar `pnpm dev`.
+
+### Acceso de administrador
+
+El catálogo es público. Para administrar, pulsa **Iniciar Sesion** y usa la cuenta de prueba incluida en `db/seed.sql` (solo para desarrollo):
+
+- Correo: `admin@corvus.com`
+- Contraseña: `Corvus2026!`
+
+### Pruebas y documentación del código
+
+Desde `corvus-backend/`:
+
+```powershell
+.\mvnw.cmd test                          # pruebas; requiere la base de datos encendida
+.\mvnw.cmd clean compile javadoc:javadoc # documentación Javadoc
+```
+
+La documentación se genera en `corvus-backend/target/reports/apidocs/index.html`.
+
+### Problemas frecuentes
+
+| Síntoma | Causa probable |
+|---|---|
+| El backend no arranca y menciona `Communications link failure` | La base de datos está apagada o en otro puerto |
+| `Access denied for user 'corvus_user_db'` | La contraseña de la base no coincide con `application.properties`. Con Docker, recrea la base |
+| `Port 3000 was already in use` | Otro programa usa el puerto 3000 |
+| El catálogo muestra un error de red | El backend no está encendido, o el frontend no está en el puerto 5173 |
+
 ## Objetivo
 
 Desarrollar una aplicación CRUD (Create, Read, Update, Delete) utilizando el framework presentado en la actividad "Marcos de trabajo".
