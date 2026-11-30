@@ -65,6 +65,9 @@ const ProductForm = ({
 	} = useApi(getCategories, { autoFetch: true });
 
 	const categories = categoriesResponse?.data ?? [];
+	console.log('categoriesResponse:', categoriesResponse);
+	console.log('categories:', categories);
+	console.log('Is array:', Array.isArray(categories));
 
 	const {
 		register,
