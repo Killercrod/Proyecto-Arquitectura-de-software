@@ -44,10 +44,10 @@ const CalendarModal = ({}: CalendarModalProps) => {
 					</button>
 
 					<div className='modal-info-text'>
-						<GuideText guideText='Agenda Soft universe' />
+						<GuideText guideText='Agenda corvus café TCG' />
 						<MainTittle key={formattedMonth} tittle={formattedMonth} />
 						<div className='additional-info'>
-							<p className='additional-info-text'>Encuentranos e estos eventos</p>
+							<p className='additional-info-text'>¿Preparado para estos eventos?</p>
 							<p className='additional-info-text text-event'>
 								<span className='event-icon'></span> Día de evento
 							</p>

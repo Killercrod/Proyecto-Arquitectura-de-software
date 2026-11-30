@@ -34,36 +34,36 @@ public class CategoryController {
 
     // GET /api/categories
     @GetMapping
-    public List<CategoryDtoResponse> findAll() {
-        return categoryService.findAll();
+    public ApiResponse<List<CategoryDtoResponse>> findAll() {
+        return ApiResponse.ok(categoryService.findAll());
     }
 
     // GET /api/categories/ (@PathVariable toma el "1" de la URL)
     @GetMapping("/{id}")
-    public CategoryDtoResponse findById(@PathVariable Integer id) {
-        return categoryService.findById(id);
+    public ApiResponse<CategoryDtoResponse> findById(@PathVariable Integer id) {
+        return ApiResponse.ok(categoryService.findById(id));
     }
 
     // POST /api/categories
     // @RequestBody convierte el JSON en CategoryRequest.
     // @Valid ejecuta las validaciones; si fallan, responde 400 sin llegar al service.
     @PostMapping
-    @ResponseStatus(HttpStatus.CREATED) // 201 en vez de 200
-    public CategoryDtoResponse create(@Valid @RequestBody CategoryDtoRequest request) {
-        return categoryService.create(request);
+    @ResponseStatus(HttpStatus.CREATED)
+    public ApiResponse<CategoryDtoResponse> create(@Valid @RequestBody CategoryDtoRequest request) {
+        return ApiResponse.ok("Categoría creada correctamente", categoryService.create(request));
     }
 
     // PUT /api/categories/
     @RequestMapping(value = "/{id}", method = {RequestMethod.PUT, RequestMethod.PATCH})
     public ApiResponse<CategoryDtoResponse> update(@PathVariable Integer id,
-                                                @Valid @RequestBody CategoryDtoRequest request) {
+                                                   @Valid @RequestBody CategoryDtoRequest request) {
         return ApiResponse.ok("Categoría actualizada correctamente", categoryService.update(id, request));
     }
 
     // DELETE /api/categories/1
     @DeleteMapping("/{id}")
-    @ResponseStatus(HttpStatus.NO_CONTENT) // 204: éxito sin cuerpo
-    public void delete(@PathVariable Integer id) {
+    public ApiResponse<Void> delete(@PathVariable Integer id) {
         categoryService.delete(id);
+        return ApiResponse.message("Categoría eliminada correctamente");
     }
 } 
