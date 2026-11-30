@@ -2,6 +2,8 @@ package com.corvus.corvus_backend.controller;
 
 import com.corvus.corvus_backend.dto.ApiResponse;
 import com.corvus.corvus_backend.dto.PaginationDto;
+import com.corvus.corvus_backend.dto.ProductBulkDeleteDtoRequest;
+import com.corvus.corvus_backend.dto.ProductBulkDeleteDtoResponse;
 import com.corvus.corvus_backend.dto.ProductDtoRequest;
 import com.corvus.corvus_backend.dto.ProductDtoResponse;
 import com.corvus.corvus_backend.dto.ProductUpdateDtoRequest;
@@ -17,6 +19,7 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -67,5 +70,13 @@ public class ProductController {
     public ApiResponse<Void> delete(@PathVariable Integer id) {
         productService.deactivate(id);
         return ApiResponse.message("Producto desactivado correctamente");
+    }
+
+    // DELETE /api/v1/products body: { "ids": [1, 2, 3] }
+    @DeleteMapping
+    public ApiResponse<ProductBulkDeleteDtoResponse> deleteMany(
+        @Valid @RequestBody ProductBulkDeleteDtoRequest request) {
+        return ApiResponse.ok("Productos desactivados correctamente",
+            productService.deactivateAll(request.ids()));
     }
 }

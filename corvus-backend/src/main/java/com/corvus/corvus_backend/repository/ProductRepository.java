@@ -2,7 +2,8 @@ package com.corvus.corvus_backend.repository;
 
 import com.corvus.corvus_backend.model.Product;
 
-import com.corvus.corvus_backend.model.Product;
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -43,4 +44,6 @@ public interface ProductRepository extends JpaRepository<Product, Integer>{
     // findById de Node (solo activos)
     @EntityGraph(attributePaths = "category")
     Optional<Product> findByIdAndActiveTrue(Integer id);
+
+    List<Product> findAllByIdInAndActiveTrue(Collection<Integer> ids);
 }

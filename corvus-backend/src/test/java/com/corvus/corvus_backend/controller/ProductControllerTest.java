@@ -13,6 +13,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.corvus.corvus_backend.config.SecurityConfig;
+import com.corvus.corvus_backend.dto.ProductBulkDeleteDtoResponse;
 import com.corvus.corvus_backend.dto.ProductDtoRequest;
 import com.corvus.corvus_backend.dto.ProductDtoResponse;
 import com.corvus.corvus_backend.dto.ProductImageDtoResponse;
@@ -31,6 +32,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;
@@ -200,5 +202,38 @@ class ProductControllerTest {
                         .header(HttpHeaders.ACCESS_CONTROL_REQUEST_HEADERS, "authorization"))
                 .andExpect(status().isOk())
                 .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, "http://localhost:5173"));
+    }
+
+    @Test
+    void bulkDeleteReportsDeletedAndNotFound() throws Exception {
+        when(productService.deactivateAll(List.of(1, 2, 99)))
+                .thenReturn(new ProductBulkDeleteDtoResponse(List.of(1, 2), List.of(99)));
+
+        mvc.perform(delete(BASE)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"ids\":[1,2,99]}")
+                        .header(HttpHeaders.AUTHORIZATION, bearer()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.deleted[1]").value(2))
+                .andExpect(jsonPath("$.data.notFound[0]").value(99));
+    }
+
+    @Test
+    void bulkDeleteWithEmptyIdsReturns400() throws Exception {
+        mvc.perform(delete(BASE)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"ids\":[]}")
+                        .header(HttpHeaders.AUTHORIZATION, bearer()))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.success").value(false));
+    }
+
+    @Test
+    void bulkDeleteWithoutTokenIsRejected() throws Exception {
+        mvc.perform(delete(BASE)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"ids\":[1]}"))
+                .andExpect(status().isUnauthorized());
     }
 }
