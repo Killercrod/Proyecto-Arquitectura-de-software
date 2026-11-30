@@ -59,7 +59,7 @@ public class AdminService {
 
     // Admin logueado
     @Transactional(readOnly = true)
-    public AdminDtoResponse getProfile(Long id) {
+    public AdminDtoResponse getProfile(Integer id) {
         return toResponse(adminRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                         "Administrador no encontrado")));

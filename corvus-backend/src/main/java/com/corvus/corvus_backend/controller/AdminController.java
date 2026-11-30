@@ -37,7 +37,7 @@ public class AdminController {
     // "sub" es id del admin
     @GetMapping("/me")
     public ApiResponse<AdminDtoResponse> me(@AuthenticationPrincipal Jwt jwt) {
-        return ApiResponse.ok(adminService.getProfile(Long.valueOf(jwt.getSubject())));
+        return ApiResponse.ok(adminService.getProfile(Integer.valueOf(jwt.getSubject())));
     }
 
     @GetMapping
