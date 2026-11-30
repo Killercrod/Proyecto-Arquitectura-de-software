@@ -17,9 +17,16 @@
 	&__info {
 		grid-area: info;
 		display: grid;
-		grid-template-columns: 4.5rem minmax(0, 1fr);
+		grid-template-columns: auto 4.5rem minmax(0, 1fr);
 		align-items: center;
 		column-gap: 1.5rem;
+	}
+
+	&__checkbox {
+		width: 1.2rem;
+		height: 1.2rem;
+		accent-color: var(--global-primaryColor);
+		cursor: pointer;
 	}
 
 	&__image {
