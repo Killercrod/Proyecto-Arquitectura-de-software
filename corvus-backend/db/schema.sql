@@ -31,7 +31,7 @@ CREATE TABLE categories (
 -- id (identificador único), name (texto), price y stock (numéricos).
 -- Eliminar = baja lógica (is_active = 0), ver ProductService.deactivate.
 CREATE TABLE products (
-  id          INT NOT NULL AUTO_INCREMENT,
+  id          BIGINT NOT NULL AUTO_INCREMENT,
   name        VARCHAR(150)  NOT NULL,
   description TEXT          NULL,
   price       DECIMAL(10,2) NOT NULL,
