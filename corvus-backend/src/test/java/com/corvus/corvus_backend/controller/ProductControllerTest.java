@@ -62,10 +62,10 @@ class ProductControllerTest {
     @MockitoBean
     private ProductService productService;
 
-    private static ProductDtoResponse sample(long id) {
-        return new ProductDtoResponse(id, 2L, "Figuras", "Luffy Gear 5", "Figura de PVC",
+    private static ProductDtoResponse sample(int id) {
+        return new ProductDtoResponse(id, 2, "Figuras", "Luffy Gear 5", "Figura de PVC",
                 new BigDecimal("899.90"), 5,
-                List.of(new ProductImageDtoResponse(10L, 1, "/uploads/products/a.jpg")),
+                List.of(new ProductImageDtoResponse(10, (short) 1, "/uploads/products/a.jpg")),
                 LocalDateTime.of(2026, 11, 1, 12, 0), null);
     }
 
@@ -109,7 +109,7 @@ class ProductControllerTest {
 
     @Test
     void findByIdReturnsData() throws Exception {
-        when(productService.findById(1L)).thenReturn(sample(1));
+        when(productService.findById(1)).thenReturn(sample(1));
 
         mvc.perform(get(BASE + "/1"))
                 .andExpect(status().isOk())
@@ -120,7 +120,7 @@ class ProductControllerTest {
 
     @Test
     void findByIdMissingReturns404WithErrorShape() throws Exception {
-        when(productService.findById(99L))
+        when(productService.findById(99))
                 .thenThrow(new ResponseStatusException(HttpStatus.NOT_FOUND, "Producto no encontrado"));
 
         mvc.perform(get(BASE + "/99"))
@@ -167,7 +167,7 @@ class ProductControllerTest {
 
     @Test
     void patchWithTokenUpdatesPartially() throws Exception {
-        when(productService.update(eq(1L), any(ProductUpdateDtoRequest.class))).thenReturn(sample(1));
+        when(productService.update(eq(1), any(ProductUpdateDtoRequest.class))).thenReturn(sample(1));
 
         mvc.perform(multipart(HttpMethod.PATCH, BASE + "/1")
                         .param("stock", "7")
@@ -185,7 +185,7 @@ class ProductControllerTest {
                 .andExpect(jsonPath("$.message").value("Producto desactivado correctamente"))
                 .andExpect(jsonPath("$.data").doesNotExist());
 
-        verify(productService).deactivate(1L);
+        verify(productService).deactivate(1);
     }
 
     @Test
@@ -206,8 +206,8 @@ class ProductControllerTest {
 
     @Test
     void bulkDeleteReportsDeletedAndNotFound() throws Exception {
-        when(productService.deactivateAll(List.of(1L, 2L, 99L)))
-                .thenReturn(new ProductBulkDeleteDtoResponse(List.of(1L, 2L), List.of(99L)));
+        when(productService.deactivateAll(List.of(1, 2, 99)))
+                .thenReturn(new ProductBulkDeleteDtoResponse(List.of(1, 2), List.of(99)));
 
         mvc.perform(delete(BASE)
                         .contentType(MediaType.APPLICATION_JSON)

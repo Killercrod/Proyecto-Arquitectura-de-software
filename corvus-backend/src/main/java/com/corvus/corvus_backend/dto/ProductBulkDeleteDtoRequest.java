@@ -15,5 +15,5 @@ public record ProductBulkDeleteDtoRequest(
     @NotEmpty (message = "Debes seleccionar al menos un producto")
     @Size(max = 100, message = "No puedes eliminar más de 100 productos a la vez")
     List<@NotNull(message = "Ningun id puede ser nulo")
-         @Positive(message = "Ningun id puede ser negativo o igual a cero") Long> ids
+         @Positive(message = "Ningun id puede ser negativo o igual a cero") Integer> ids
 ) {}

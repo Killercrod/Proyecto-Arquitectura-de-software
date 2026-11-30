@@ -18,7 +18,7 @@ public class Event {
     // atributos
     @Id
     @GeneratedValue (strategy = GenerationType.IDENTITY)
-    private Long id;
+    private Integer id;
 
     @Column(name="title",nullable = false, length = 150)
     private String title;
@@ -57,7 +57,7 @@ public class Event {
     public void setPlace(String place) { this.place = place; }   
 
     //getters
-    public Long getId() { return id; }
+    public Integer getId() { return id; }
     public String getTitle() { return title; }
     public LocalDate getEventDate() { return eventDate; }
     public LocalTime getStartTime() { return startTime; }

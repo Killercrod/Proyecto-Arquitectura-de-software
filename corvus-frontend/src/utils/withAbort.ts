@@ -1,4 +1,3 @@
-// utils/withAbort.ts
 import type { AxiosResponse } from "axios";
 import type { UseApiCall } from "../models";
 import { loadAbort } from "./loadAbort";

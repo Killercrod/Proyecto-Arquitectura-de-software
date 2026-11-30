@@ -43,7 +43,7 @@ public class ProductService {
     }
 
     @Transactional(readOnly = true)
-    public Page<ProductDtoResponse> findAll(int page, int limit, Long categoryId, String search) {
+    public Page<ProductDtoResponse> findAll(int page, int limit, Integer categoryId, String search) {
         // Mismas reglas que tu controller de Node
         if (page < 1 || limit < 1 || limit > 100 || (categoryId != null && categoryId < 1)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
@@ -59,7 +59,7 @@ public class ProductService {
     }
 
     @Transactional(readOnly = true)
-    public ProductDtoResponse findById(Long id) {
+    public ProductDtoResponse findById(Integer id) {
         return toResponse(getActiveOrThrow(id));
     }
 
@@ -84,7 +84,7 @@ public class ProductService {
 
     // editar proucto
     @Transactional
-    public ProductDtoResponse update(Long id, ProductUpdateDtoRequest request) {
+    public ProductDtoResponse update(Integer id, ProductUpdateDtoRequest request) {
         Product product = getActiveOrThrow(id);
 
         if (!request.hasChanges()) {
@@ -127,20 +127,20 @@ public class ProductService {
 
     //  desactivacion de fila
     @Transactional
-    public void deactivate(Long id) {
+    public void deactivate(Integer id) {
         getActiveOrThrow(id).setActive(false);
     }
 
     @Transactional
-    public ProductBulkDeleteDtoResponse deactivateAll(List<Long> ids) {
+    public ProductBulkDeleteDtoResponse deactivateAll(List<Integer> ids) {
         // Set: no se repiten ids, LinkedHashSet: mantiene el orden de llegada
-        Set<Long> requested = new LinkedHashSet<>(ids);
+        Set<Integer> requested = new LinkedHashSet<>(ids);
         
         List<Product> found = productRepository.findAllByIdInAndActiveTrue(requested);
         found.forEach(product -> product.setActive(false));
 
-        List<Long> deleted = found.stream().map(Product::getId).toList();
-        List<Long> notFound = requested.stream()
+        List<Integer> deleted = found.stream().map(Product::getId).toList();
+        List<Integer> notFound = requested.stream()
                 .filter(id -> !deleted.contains(id))
                 .toList();
 
@@ -149,14 +149,14 @@ public class ProductService {
 
     // ---------- Auxiliares ----------
 
-    private Product getActiveOrThrow(Long id) {
+    private Product getActiveOrThrow(Integer id) {
         return productRepository.findByIdAndActiveTrue(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                         "Producto no encontrado"));
     }
 
     // error 400 "La categoría no existe"
-    private Category getCategoryOrThrow(Long id) {
+    private Category getCategoryOrThrow(Integer id) {
         return categoryRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST,
                         "La categoría no existe"));
@@ -181,7 +181,7 @@ public class ProductService {
     private void replaceImages(Product product, List<String> urls) {
         product.getImages().clear();
         for (int i = 0; i < urls.size(); i++) {
-            product.addProductImage(new ProductImage(product, i + 1, urls.get(i)));
+            product.addProductImage(new ProductImage(product, (short) (i + 1), urls.get(i)));
         }
     }
 
