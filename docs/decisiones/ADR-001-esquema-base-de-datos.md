@@ -13,10 +13,10 @@ El backend (Spring Boot 4.2, Java 21, Spring Data JPA y `mysql-connector-j`) ya 
 
 | Hecho | Evidencia |
 |---|---|
-| Hibernate no crea las tablas: solo valida que existan y coincidan con las entidades. Si falta una tabla, la aplicación no arranca. | `application.properties:19` → `spring.jpa.hibernate.ddl-auto=validate`. La línea 16 dice `none`, pero en Spring gana la última. **Prueba:** al renombrar la tabla `events`, el backend no arrancó: `Schema validation: missing table [events]` |
-| La base es `corvus_db` en el puerto 3307, con el usuario `corvus_user_db`. | `application.properties:13-15` |
+| Hibernate no crea las tablas: solo valida que existan y coincidan con las entidades. Si falta una tabla, la aplicación no arranca. | `application.properties:20` → `spring.jpa.hibernate.ddl-auto=validate`. La línea 17 dice `none`, pero en Spring gana la última. **Prueba:** al renombrar la tabla `events`, el backend no arrancó: `Schema validation: missing table [events]` |
+| La base es `corvus_db` en el puerto 3307, con el usuario `corvus_user_db`. | `application.properties:14-16` |
 | Los identificadores son `Integer` (commit a53b79f) y la posición de la imagen es `Short`. El equipo decidió mantener `Integer`. | `model/*.java` |
-| "Eliminar" un producto no borra la fila: la marca como inactiva. | `ProductService.java:126-127` → `deactivate()` llama a `setActive(false)`; `ProductController.java:68` |
+| "Eliminar" un producto no borra la fila: la marca como inactiva. | `ProductService.java:130-131` → `deactivate()` llama a `setActive(false)`; `ProductController.java:69` |
 
 ## Decisión
 
@@ -40,11 +40,11 @@ Con `validate`, el esquema tiene que existir antes de arrancar el backend. Por e
 
 ### D3. Baja lógica con `is_active` en lugar de `DELETE`
 
-La columna `is_active BOOLEAN NOT NULL DEFAULT TRUE` existe porque el servicio ya implementa la eliminación como baja lógica (`ProductService.java:126`).
+La columna `is_active BOOLEAN NOT NULL DEFAULT TRUE` existe porque el servicio ya implementa la eliminación como baja lógica (`ProductService.java:130`).
 
 **Por qué:** un producto borrado físicamente desaparecería del historial y dejaría huérfanas sus imágenes y cualquier referencia futura (por ejemplo, pedidos). Con la baja lógica, el registro se puede recuperar y las consultas públicas lo ocultan (`ProductRepository.search` filtra `p.active = true`).
 
-**Prueba:** `seed.sql` incluye un producto inactivo (id 11). `GET /api/products/11` responde `"Producto no encontrado"`, igual que un id que no existe (999).
+**Prueba:** `seed.sql` incluye un producto inactivo (id 11). `GET /api/v1/products/11` responde `"Producto no encontrado"`, igual que un id que no existe (999).
 
 **Consecuencia:** el índice `idx_products_active_category (is_active, category_id)` cubre el filtro que usan la búsqueda paginada y el conteo por categoría (`CategoryRepository.findAllWithProductCount`).
 
@@ -79,7 +79,7 @@ El commit a53b79f eliminó `AdminSeeder`, la clase que creaba al administrador a
 
 `seed.sql` inserta `admin@corvus.com` con un hash BCrypt de costo 12, el mismo algoritmo y costo que `SecurityConfig.passwordEncoder()`. La base nunca guarda la contraseña en texto plano.
 
-**Prueba:** `POST /api/admins/login` con la contraseña correcta devuelve un JWT; con una incorrecta, `401 "Correo o contraseña incorrectos"`.
+**Prueba:** `POST /api/v1/admins/login` con la contraseña correcta devuelve un JWT; con una incorrecta, `401 "Correo o contraseña incorrectos"`.
 
 **Límite:** es un dato de desarrollo; la contraseña está escrita en el comentario de `seed.sql`. En un despliegue real el administrador se crearía con una contraseña que no esté en el repositorio.
 
@@ -120,7 +120,7 @@ El controlador JDBC es `mysql-connector-j`, declarado en `pom.xml`.
 cd corvus-backend
 DB_PASSWORD='<valor de spring.datasource.password>' docker compose up -d
 sh mvnw spring-boot:run
-curl http://localhost:8080/api/categories
-curl -X POST http://localhost:8080/api/admins/login -H 'Content-Type: application/json' \
+curl http://localhost:8080/api/v1/categories
+curl -X POST http://localhost:8080/api/v1/admins/login -H 'Content-Type: application/json' \
      -d '{"email":"admin@corvus.com","password":"Corvus2026!"}'
 ```

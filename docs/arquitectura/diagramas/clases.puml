@@ -12,6 +12,7 @@ package controller {
     + create(request:ProductDtoRequest) : ApiResponse<ProductDtoResponse>
     + update(id:Integer, request:ProductUpdateDtoRequest) : ApiResponse<ProductDtoResponse>
     + delete(id:Integer) : ApiResponse<Void>
+    + deleteMany(request:ProductBulkDeleteDtoRequest) : ApiResponse<ProductBulkDeleteDtoResponse>
   }
 }
 
@@ -26,6 +27,7 @@ package service {
     + create(request:ProductDtoRequest) : ProductDtoResponse
     + update(id:Integer, request:ProductUpdateDtoRequest) : ProductDtoResponse
     + deactivate(id:Integer) : void
+    + deactivateAll(ids:List<Integer>) : ProductBulkDeleteDtoResponse
     - getActiveOrThrow(id:Integer) : Product
     - getCategoryOrThrow(id:Integer) : Category
     - validateImageCount(count:int) : void
@@ -45,6 +47,7 @@ package repository {
   interface ProductRepository <<JpaRepository<Product, Integer>>> {
     + search(categoryId:Integer, search:String, pageable:Pageable) : Page<Product>
     + findByIdAndActiveTrue(id:Integer) : Optional<Product>
+    + findAllByIdInAndActiveTrue(ids:Collection<Integer>) : List<Product>
     + existsByCategoryId(categoryId:Integer) : boolean
   }
   interface CategoryRepository <<JpaRepository<Category, Integer>>>
@@ -78,6 +81,13 @@ package dto {
   class ProductUpdateDtoRequest <<record>> {
     + hasChanges() : boolean
   }
+  class ProductBulkDeleteDtoRequest <<record>> {
+    + ids : List<Integer>
+  }
+  class ProductBulkDeleteDtoResponse <<record>> {
+    + deleted : List<Integer>
+    + notFound : List<Integer>
+  }
   class ProductDtoResponse <<record>>
   class "ApiResponse<T>" as ApiResponse <<record>> {
     + success : boolean
@@ -101,6 +111,8 @@ Product "1" *-- "0..4" ProductImage : images
 ProductController ..> ProductDtoRequest
 ProductController ..> ProductUpdateDtoRequest
 ProductController ..> ApiResponse
+ProductController ..> ProductBulkDeleteDtoRequest
+ProductService ..> ProductBulkDeleteDtoResponse : crea
 ProductService ..> ProductDtoResponse : crea
 GlobalExceptionHandler ..> ApiResponse : responde errores
 @enduml

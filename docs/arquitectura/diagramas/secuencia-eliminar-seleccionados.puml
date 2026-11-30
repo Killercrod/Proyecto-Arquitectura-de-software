@@ -1,5 +1,5 @@
 @startuml secuencia-eliminar-seleccionados
-title Secuencia: eliminar seleccionados (backend en el PR #23; frontend pendiente, issues #5 y #6)
+title Secuencia: eliminar seleccionados (backend implementado; frontend pendiente, issues #5 y #6)
 actor Administrador
 participant "AdministrativeProducts" as UI
 participant "ConfirmDeleteModal" as CONF
@@ -14,7 +14,7 @@ UI -> UI : guarda los ids seleccionados
 Administrador -> UI : clic en "Borrar seleccionados"
 UI -> CONF : "¿Eliminar N productos?"
 CONF -> FS : deleteProducts(ids)
-FS -> C : DELETE /api/products  { ids: [...] }
+FS -> C : DELETE /api/v1/products  { ids: [...] }
 C -> S : deactivateAll(ids)
 note right of S : quita los ids repetidos;\nlos que no existen o ya estaban\ndados de baja se reportan, no detienen al resto
 S -> R : findAllByIdInAndActiveTrue(ids)

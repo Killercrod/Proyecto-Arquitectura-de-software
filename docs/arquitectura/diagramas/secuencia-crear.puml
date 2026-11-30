@@ -19,7 +19,7 @@ alt datos inválidos
 else datos válidos
   F -> M : onSubmit(FormData)
   M -> FS : createProduct(FormData)
-  FS -> SEC : POST /api/products (Bearer token)
+  FS -> SEC : POST /api/v1/products (Bearer token)
   alt sin token o token vencido
     SEC --> FS : 401 "Sesión no válida o expirada"
   else token válido

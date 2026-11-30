@@ -18,7 +18,7 @@ alt cancela
 else confirma
   CONF --> UI : true
   UI -> FS : useMutation(deleteProduct)(id)
-  FS -> C : DELETE /api/products/{id} (Bearer token)
+  FS -> C : DELETE /api/v1/products/{id} (Bearer token)
   C -> S : deactivate(id)
   S -> R : findByIdAndActiveTrue(id)
   alt no existe

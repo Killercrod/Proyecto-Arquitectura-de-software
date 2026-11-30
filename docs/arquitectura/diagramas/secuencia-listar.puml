@@ -12,7 +12,7 @@ database MySQL
 Administrador -> UI : abre /admin/products
 UI -> HOOK : useApi(getProducts, {autoFetch:true})
 HOOK -> FS : getProducts()
-FS -> C : GET /api/products?page=1&limit=12
+FS -> C : GET /api/v1/products?page=1&limit=12
 C -> S : findAll(page, limit, categoryId, search)
 alt filtros inválidos (page<1, limit>100...)
   S --> C : ResponseStatusException(400)
