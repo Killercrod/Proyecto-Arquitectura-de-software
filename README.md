@@ -5,6 +5,14 @@
 
 ## Cómo ejecutar la aplicación
 
+https://corvus-cafe.vercel.app/
+
+- dashboard administrativo
+- correo: admin@corvus.com
+- contraseña: Corvus2026!
+  
+Para correrlo en local
+
 La aplicación tiene tres partes que se levantan en este orden:
 
 | Parte | Carpeta | Dirección |
