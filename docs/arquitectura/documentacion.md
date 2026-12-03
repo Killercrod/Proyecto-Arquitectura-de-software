@@ -390,23 +390,13 @@ Son `record` de Java: todos sus atributos son públicos de solo lectura, sin val
 | Eliminar producto | `diagramas/secuencia-eliminar.puml` | Confirmación con `window.confirm` y baja lógica (`is_active = 0`); la fila se conserva. |
 | Eliminar seleccionados | `diagramas/secuencia-eliminar-seleccionados.puml` | El administrador marca las casillas y pulsa "Borrar seleccionados". Varias bajas en una sola petición: da de baja los ids activos y responde cuáles se borraron (`deleted`) y cuáles no se encontraron (`notFound`). |
 
-### Listar productos
-
 ![Secuencia: listar productos](diagramas/secuencia-listar.png)
-
-### Crear producto
 
 ![Secuencia: crear producto](diagramas/secuencia-crear.png)
 
-### Editar producto
-
 ![Secuencia: editar producto](diagramas/secuencia-editar.png)
 
-### Eliminar producto
-
 ![Secuencia: eliminar producto](diagramas/secuencia-eliminar.png)
-
-### Eliminar seleccionados
 
 ![Secuencia: eliminar seleccionados](diagramas/secuencia-eliminar-seleccionados.png)
 

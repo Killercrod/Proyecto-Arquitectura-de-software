@@ -26,13 +26,9 @@ def figura(nombre, titulo=""):
         return img
     return f'<div class="horizontal"><h4>{titulo}</h4>{img}</div>'
 
-md = re.sub(r"Diagrama: `diagramas/([\w-]+)\.puml`\.( ?)([^\n]*)",
-            lambda m: f"{m.group(3)}\n\n{figura(m.group(1))}", md)
-
-# Después de la tabla de secuencias, cada diagrama en el orden de la tabla
-secuencias = ["listar", "crear", "editar", "eliminar", "eliminar-seleccionados"]
-imgs = "\n\n".join(figura(f"secuencia-{n}", f"Secuencia: {n.replace('-', ' ')}") for n in secuencias)
-md = md.replace("### Pruebas que respaldan los diagramas", f"{imgs}\n\n### Pruebas que respaldan los diagramas")
+# Cada imagen ![título](diagramas/x.png) del documento se convierte en figura
+md = re.sub(r"!\[([^\]]*)\]\(diagramas/([\w-]+)\.png\)",
+            lambda m: figura(m.group(2), m.group(1)), md)
 
 body = markdown.markdown(md, extensions=["tables", "fenced_code"])
 html = f"""<!doctype html><html lang="es"><head><meta charset="utf-8">
