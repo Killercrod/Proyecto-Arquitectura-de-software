@@ -26,8 +26,8 @@ La tabla principal es `products` y cumple el requisito del README de tener al me
 | F2 | Crear un registro (botón arriba de la tabla) | ✅ | Botón "Nuevo producto" → `ProductModal` → `POST /api/v1/products` |
 | F3 | Editar los valores de un registro | ✅ | Botón "Editar" en `ProductRow` → `PATCH /api/v1/products/{id}` |
 | F4 | Eliminar un registro | ✅ | Botón "Eliminar" en `ProductRow` → `handleDelete` pide confirmación con `window.confirm` → `DELETE /api/v1/products/{id}` |
-| F5 | Casilla de verificación por registro | ❌ Pendiente | Issue #5 |
-| F6 | Borrar los registros seleccionados (botón arriba de la tabla) | ⚠️ Parcial | Backend listo: `DELETE /api/v1/products` con `{ ids }` (issue #3, probado en §4). Falta el botón en el frontend (issue #6) |
+| F5 | Casilla de verificación por registro | ✅ | Casilla en cada `ProductRow`; `AdministrativeProducts` guarda los ids marcados en un `Set` |
+| F6 | Borrar los registros seleccionados (botón arriba de la tabla) | ✅ | Botón "Borrar seleccionados (n)" junto a "Nuevo producto" → `window.confirm` → `DELETE /api/v1/products` con `{ ids }` (probado en §4) |
 | F7 | Manejo de excepciones | ✅ | `GlobalExceptionHandler` (ver §2.6) |
 
 Funcionalidades adicionales (puntos extra del README):
@@ -44,7 +44,9 @@ Funcionalidades adicionales (puntos extra del README):
 
 ## 2. Descripción de componentes
 
-Diagrama: `diagramas/componentes.puml`. Usa la notación UML de interfaces: el componente que ofrece una interfaz se une a su círculo (*provided*, lollipop) y el que la usa se une con un semicírculo (*required*, socket).
+![Diagrama de componentes](diagramas/componentes.png)
+
+Fuente: `diagramas/componentes.puml`. Usa la notación UML de interfaces: el componente que ofrece una interfaz se une a su círculo (*provided*, lollipop) y el que la usa se une con un semicírculo (*required*, socket).
 
 ### Decisión de arquitectura: cliente-servidor con un backend en capas
 
@@ -169,7 +171,9 @@ Si MySQL no responde, la espera máxima por una conexión es de 5 s (`spring.dat
 
 ## 3. Descripción de clases
 
-Diagrama: `diagramas/clases.puml`. Se describen las clases del módulo de productos del backend.
+![Diagrama de clases](diagramas/clases.png)
+
+Fuente: `diagramas/clases.puml`. Se describen las clases del módulo de productos del backend.
 
 ### 3.1 ProductController
 
@@ -384,7 +388,27 @@ Son `record` de Java: todos sus atributos son públicos de solo lectura, sin val
 | Crear producto | `diagramas/secuencia-crear.puml` | Se valida en tres niveles: zod en el navegador, Bean Validation en el DTO y reglas de negocio en el servicio. Las imágenes se guardan antes del `INSERT` y se borran si la transacción se revierte. |
 | Editar producto | `diagramas/secuencia-editar.puml` | Solo se envían y aplican los campos modificados. Si cambian las imágenes, las viejas se borran únicamente después del commit. |
 | Eliminar producto | `diagramas/secuencia-eliminar.puml` | Confirmación con `window.confirm` y baja lógica (`is_active = 0`); la fila se conserva. |
-| Eliminar seleccionados | `diagramas/secuencia-eliminar-seleccionados.puml` | Backend implementado (issue #3); frontend pendiente (issues #5 y #6). Varias bajas en una sola petición: da de baja los ids activos y responde cuáles se borraron (`deleted`) y cuáles no se encontraron (`notFound`). |
+| Eliminar seleccionados | `diagramas/secuencia-eliminar-seleccionados.puml` | El administrador marca las casillas y pulsa "Borrar seleccionados". Varias bajas en una sola petición: da de baja los ids activos y responde cuáles se borraron (`deleted`) y cuáles no se encontraron (`notFound`). |
+
+### Listar productos
+
+![Secuencia: listar productos](diagramas/secuencia-listar.png)
+
+### Crear producto
+
+![Secuencia: crear producto](diagramas/secuencia-crear.png)
+
+### Editar producto
+
+![Secuencia: editar producto](diagramas/secuencia-editar.png)
+
+### Eliminar producto
+
+![Secuencia: eliminar producto](diagramas/secuencia-eliminar.png)
+
+### Eliminar seleccionados
+
+![Secuencia: eliminar seleccionados](diagramas/secuencia-eliminar-seleccionados.png)
 
 ### Pruebas que respaldan los diagramas
 
