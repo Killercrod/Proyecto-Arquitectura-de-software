@@ -13,6 +13,8 @@ type ProductRowProps = {
 	stock: number;
 	onEdit?: () => void;
 	onDelete?: () => void;
+	selected?: boolean;
+	onToggleSelect?: () => void;
 	// clase extra para heredar/sobrescribir estilos desde el padre
 	className?: string;
 }
@@ -22,10 +24,14 @@ const priceFormatter = new Intl.NumberFormat('en-US', {
 	currency: 'USD',
 });
 
-const ProductRow = ({image,	name, category,	description, price,	stock, onEdit, onDelete, className = ''}: ProductRowProps) => {
+const ProductRow = ({image,	name, category,	description, price,	stock, onEdit, onDelete, selected = false, onToggleSelect, className = ''}: ProductRowProps) => {
 	return (
 		<li className={`product-row ${className}`.trim()}>
 			<div className='product-row__info'>
+				<input type='checkbox' className='product-row__checkbox'
+					checked={selected} onChange={onToggleSelect}
+					aria-label={`Seleccionar ${name}`} />
+
 				<img className='product-row__image' src={image} alt={name} />
 
 				<div className='product-row__text'>

@@ -1,0 +1,66 @@
+@startuml entidad-relacion
+!pragma layout smetana
+title Diagrama entidad-relación - corvus_db (db/schema.sql)
+hide circle
+skinparam linetype ortho
+' PK = llave primaria, FK = llave foránea, UK = valor único
+
+entity "categories" as categories {
+  * id : INT <<PK>>
+  --
+  * name : VARCHAR(100) <<UK>>
+}
+
+entity "products" as products {
+  * id : INT <<PK>>
+  --
+  * name : VARCHAR(150)
+    description : TEXT
+  * price : DECIMAL(10,2)  (>= 0)
+  * stock : INT  (>= 0)
+  * is_active : BOOLEAN  (default TRUE)
+  * category_id : INT <<FK>>
+  * created_at : DATETIME(6)
+    updated_at : DATETIME(6)
+}
+
+entity "product_images" as product_images {
+  * id : INT <<PK>>
+  --
+  * product_id : INT <<FK>>
+  * position : TINYINT UNSIGNED  (1 a 4)
+  * image_url : VARCHAR(500)
+  --
+  UK (product_id, position)
+}
+
+entity "administrators" as administrators {
+  * id : INT <<PK>>
+  --
+  * email : VARCHAR(100) <<UK>>
+  * password_hash : VARCHAR(255)
+    created_at : DATETIME(6)
+}
+
+entity "events" as events {
+  * id : INT <<PK>>
+  --
+  * title : VARCHAR(150)
+  * place : VARCHAR(200)
+  * event_date : DATE
+  * start_time : TIME
+  * end_time : TIME  (> start_time)
+}
+
+categories ||--o{ products : "clasifica"
+products ||--o{ product_images : "tiene (0 a 4)\nON DELETE CASCADE"
+
+administrators -[hidden]right- events
+categories -[hidden]right- administrators
+
+note bottom of events
+  administrators y events son tablas
+  independientes: no tienen llaves foráneas.
+  * = NOT NULL
+end note
+@enduml

@@ -33,3 +33,8 @@ export const deleteProduct = (id: number) =>
   withAbort<void>((signal) => apiAxios.delete(`/products/${id}`, { signal }));
 // const BASE_URL = "https/softuniverse.com/api";
 
+
+// Baja lógica de varios productos: DELETE /products con { ids } → { deleted, notFound }
+export const deleteProducts = (ids: number[]) =>
+  withAbort<ApiResponse<{ deleted: number[]; notFound: number[] }>>((signal) =>
+    apiAxios.delete("/products", { data: { ids }, signal }));
