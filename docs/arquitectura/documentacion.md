@@ -166,6 +166,11 @@ Si MySQL no responde, la espera máxima por una conexión es de 5 s (`spring.dat
 
 - **Descripción:** persistencia. Las decisiones y sus pruebas están en `docs/decisiones/ADR-001-esquema-base-de-datos.md`.
 - **Artefactos:** `corvus-backend/db/schema.sql`, `db/seed.sql`, `docker-compose.yml`.
+- **Tablas y relaciones:** `categories` 1 → N `products` (cada producto tiene una categoría obligatoria) y `products` 1 → N `product_images` (de 0 a 4, se borran con su producto). `administrators` y `events` no tienen llaves foráneas.
+
+![Diagrama entidad-relación](diagramas/entidad-relacion.png)
+
+Fuente: `diagramas/entidad-relacion.puml`, hecho a partir de `corvus-backend/db/schema.sql`.
 
 ---
 

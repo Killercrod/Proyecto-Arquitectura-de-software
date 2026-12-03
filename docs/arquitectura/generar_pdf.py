@@ -20,15 +20,19 @@ md = re.sub(r"^(?![-\d ])(\S[^\n]*)\n(- |\d+\. )", r"\1\n\n\2", md, flags=re.M)
 md = re.sub(r"^  (- |\d+\. )", r"    \1", md, flags=re.M)
 
 # Los diagramas anchos van en página horizontal; el de componentes cabe en vertical
-def figura(nombre, titulo=""):
+def figura(nombre, titulo="", seccion=None):
     img = f'<img src="diagramas/{nombre}.png">'
-    if nombre == "componentes":
-        return img
-    return f'<div class="horizontal"><h4>{titulo}</h4>{img}</div>'
+    if nombre in ("componentes", "entidad-relacion"):
+        return (f"<h2>{seccion}</h2>" if seccion else "") + img
+    # Si el diagrama abre una sección, su título va en la misma página horizontal;
+    # si no, el título quedaría solo en una página vertical en blanco
+    encabezado = f'<h2 class="en-horizontal">{seccion}</h2>' if seccion else ""
+    return f'<div class="horizontal">{encabezado}<h4>{titulo}</h4>{img}</div>'
 
-# Cada imagen ![título](diagramas/x.png) del documento se convierte en figura
-md = re.sub(r"!\[([^\]]*)\]\(diagramas/([\w-]+)\.png\)",
-            lambda m: figura(m.group(2), m.group(1)), md)
+# Cada imagen ![título](diagramas/x.png) del documento se convierte en figura,
+# junto con el título "## ..." que la preceda directamente
+md = re.sub(r"^(?:## ([^\n]+)\n\n)?!\[([^\]]*)\]\(diagramas/([\w-]+)\.png\)",
+            lambda m: figura(m.group(3), m.group(2), m.group(1)), md, flags=re.M)
 
 body = markdown.markdown(md, extensions=["tables", "fenced_code"])
 html = f"""<!doctype html><html lang="es"><head><meta charset="utf-8">
@@ -36,7 +40,8 @@ html = f"""<!doctype html><html lang="es"><head><meta charset="utf-8">
 @page {{ size: Letter; margin: 2cm 1.8cm; }}
 @page horizontal {{ size: Letter landscape; margin: 1.2cm; }}
 .horizontal {{ page: horizontal; break-before: page; break-after: page; }}
-.horizontal img {{ max-height: 17cm; }}
+.horizontal img {{ max-height: 15.5cm; }}
+h2.en-horizontal {{ break-before: auto; margin-top: 0; }}
 body {{ font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; font-size: 10.5pt; line-height: 1.45; color: #1a1a1a; }}
 h1 {{ font-size: 20pt; border-bottom: 2px solid #333; padding-bottom: 6px; }}
 h2 {{ font-size: 15pt; margin-top: 28px; break-before: page; }}
